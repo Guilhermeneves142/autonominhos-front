@@ -1,0 +1,14 @@
+node_modules
+.turbo
+.next
+out
+dist
+.expo
+*.log
+.env
+.env*.local
+.DS_Store
+
+# ferramentas locais
+.claude/
+*.tsbuildinfo

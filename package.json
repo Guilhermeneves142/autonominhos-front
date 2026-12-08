@@ -1,0 +1,20 @@
+{
+  "name": "hackathon-fase5",
+  "private": true,
+  "packageManager": "pnpm@10.33.2",
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:web": "pnpm --filter web dev",
+    "dev:mobile": "pnpm --filter mobile start",
+    "build": "turbo run build",
+    "lint": "turbo run lint && node scripts/check-design-system.mjs",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "check:ds": "node scripts/check-design-system.mjs",
+    "tokens": "pnpm --filter @app/tokens build:css"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.0"
+  }
+}

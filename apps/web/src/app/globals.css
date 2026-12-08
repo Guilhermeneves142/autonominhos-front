@@ -1,0 +1,190 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/opendyslexic/400.css";
+@import "@fontsource/opendyslexic/700.css";
+/* Cores e raio do DS: gerados de packages/tokens (docs/07-design-system.md) */
+@import "./tokens.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--app-font);
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-heading: var(--display-font);
+  --font-display: var(--display-font);
+  --color-ink: var(--ink);
+  --color-scrim: var(--scrim);
+  --color-highlight: var(--highlight);
+  --color-on-highlight: var(--on-highlight);
+  --color-highlight-soft: var(--highlight-soft);
+  --color-leaf: var(--leaf);
+  --color-leaf-soft: var(--leaf-soft);
+  --color-pool: var(--pool);
+  --color-pool-soft: var(--pool-soft);
+  --color-orange: var(--orange);
+  --color-orange-soft: var(--orange-soft);
+  --color-lilac-soft: var(--lilac-soft);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-sun: var(--sun);
+  --color-sky: var(--sky);
+  --color-night: var(--night);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* papel quadriculado */
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--display-font);
+    letter-spacing: -0.01em;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* ============================================================
+   Preferências de acessibilidade (ADR-0008 / ADR-0009)
+   Aplicadas em <html> por PreferencesApplier.
+   ============================================================ */
+
+html {
+  --app-font: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --display-font: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  /* A01: % sobre o tamanho padrão do navegador/sistema → respeita a escala do usuário */
+  font-size: calc(100% * var(--font-scale, 1));
+}
+/* Fonte de leitura escolhida vale também para títulos */
+[data-font="atkinson"] { --app-font: var(--font-atkinson), ui-sans-serif, sans-serif; --display-font: var(--app-font); }
+[data-font="lexend"] { --app-font: var(--font-lexend), ui-sans-serif, sans-serif; --display-font: var(--app-font); }
+[data-font="opendyslexic"] { --app-font: "OpenDyslexic", ui-sans-serif, sans-serif; --display-font: var(--app-font); }
+
+/* Espaçamento de leitura (WCAG 1.4.12) — o que a evidência mostra que ajuda */
+[data-spacing="extra"] {
+  letter-spacing: 0.06em;
+  word-spacing: 0.16em;
+  line-height: 1.8;
+}[data-contrast="alto"] [data-slot="card"],
+[data-contrast="alto"] [data-slot="button"][data-variant="outline"] {
+  border-width: 2px;
+  border-color: var(--border);
+}
+[data-contrast="alto"] :focus-visible {
+  outline: 3px solid var(--ring) !important;
+  outline-offset: 2px;
+}
+
+/* A05 / T13: movimento reduzido (preferência OU sistema) */
+html[data-motion="reduzido"] *,
+html[data-motion="reduzido"] *::before,
+html[data-motion="reduzido"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Celebração suave */
+@keyframes pop-in {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.animate-pop { animation: pop-in 480ms cubic-bezier(.2,.8,.3,1.2) both; }
+@keyframes float-up {
+  0% { transform: translateY(0) rotate(0); opacity: 1; }
+  100% { transform: translateY(-140px) rotate(25deg); opacity: 0; }
+}
+.confetti { animation: float-up 1400ms ease-out forwards; }
+
+/* ============================================================
+   Linguagem visual: contorno em tinta + sombra "relevo" sólida
+   ============================================================ */
+@utility relief {
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 0 var(--ink-shadow);
+}
+@utility relief-lg {
+  border: 2px solid var(--ink);
+  box-shadow: 6px 6px 0 0 var(--ink-shadow);
+}
+@utility relief-none {
+  box-shadow: none;
+}
+/* Marca-texto amarelo nos títulos */
+@utility mark {
+  background-image: linear-gradient(transparent 14%, var(--highlight) 14%, var(--highlight) 90%, transparent 90%);
+  border-radius: 0.4em;
+  padding-inline: 0.15em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: var(--on-highlight);
+}
+/* Rótulo técnico em mono, caixa alta */
+@utility eyebrow {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+/* Hachurado: espaço reservado (foto de evidência simulada) */
+@utility hatch {
+  background-image: repeating-linear-gradient(45deg, var(--muted), var(--muted) 8px, var(--secondary) 8px, var(--secondary) 16px);
+}
