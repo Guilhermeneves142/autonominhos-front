@@ -11,7 +11,10 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Cria a família e o primeiro responsável; já devolve a sessão */
+        /**
+         * Cria a família e o primeiro responsável; já devolve os tokens
+         * @description Os dados do usuário não vêm aqui: chame GET /auth/eu com o token de acesso.
+         */
         post: operations["AuthController_signUp"];
         delete?: never;
         options?: never;
@@ -28,7 +31,10 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Login do responsável por e-mail e senha */
+        /**
+         * Login do responsável por e-mail e senha
+         * @description Devolve só os tokens. O JWT de acesso carrega o id do usuário (`sub`) e o papel (`role`); nome, e-mail e família vêm de GET /auth/eu.
+         */
         post: operations["AuthController_signIn"];
         delete?: never;
         options?: never;
@@ -43,7 +49,10 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** Quem está logado (responsável ou criança) */
+        /**
+         * Dados de quem está logado (responsável ou criança)
+         * @description O "user info": chame logo depois de entrar, cadastrar ou parear o aparelho.
+         */
         get: operations["AuthController_me"];
         put?: never;
         post?: never;
@@ -541,10 +550,6 @@ export type components = {
             /** @enum {string} */
             status: "ok";
         };
-        Sessao: {
-            tokens: components["schemas"]["Tokens"];
-            user: components["schemas"]["UsuarioResponsavel"];
-        };
         Tarefa: {
             archived: boolean;
             /** @enum {string} */
@@ -598,6 +603,8 @@ export type components = {
             accessToken: string;
             expiresIn: number;
             refreshToken: string;
+            /** @enum {string} */
+            tokenType: "Bearer";
         };
         Usuario: components["schemas"]["UsuarioResponsavel"] | components["schemas"]["UsuarioCrianca"];
         UsuarioCrianca: {
@@ -652,7 +659,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Sessao"];
+                    "application/json": components["schemas"]["Tokens"];
                 };
             };
             /** @description Dados fora do formato (VALIDACAO, com `details`) */
@@ -694,11 +701,20 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Sessao"];
+                    "application/json": components["schemas"]["Tokens"];
                 };
             };
             /** @description Dados fora do formato (VALIDACAO, com `details`) */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem login ou sessão vencida */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

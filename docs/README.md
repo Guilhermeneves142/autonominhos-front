@@ -19,7 +19,7 @@ arquitetura tem uma ADR, e cada requisito do briefing aponta para a decisão que
 | [05-dominio.md](05-dominio.md) | Entidades, máquina de estados da tarefa, regras de pontos e habilidades, esquema do banco |
 | [06-matriz-requisitos.md](06-matriz-requisitos.md) | Requisito → decisão (ADR) → módulo → como testar → onde mostrar no vídeo |
 | [07-design-system.md](07-design-system.md) | Design System "Caderno": tokens, tipografia, ícones, componentes, regras |
-| [adr/](adr/) | Architecture Decision Records (0001–0020) |
+| [adr/](adr/) | Architecture Decision Records (0001–0021) |
 | [referencias.md](referencias.md) | Todas as fontes consultadas, com links |
 
 ## Decisões em uma linha
@@ -43,3 +43,4 @@ arquitetura tem uma ADR, e cada requisito do briefing aponta para a decisão que
 17. **Backend em NestJS + PostgreSQL** no `autonominhos-back`, contrato por OpenAPI ([ADR-0018](adr/0018-backend-nestjs-postgresql.md))
 18. **Convenções da API** (rotas, erro único, paginação, datas, idempotência) e tipos gerados em `@app/api` ([ADR-0019](adr/0019-convencoes-da-api.md))
 19. **Modelo de dados:** família em toda tabela, fuso da família, ocorrências sob demanda ([ADR-0020](adr/0020-modelo-de-dados.md))
+20. **Login devolve só tokens** (JWT com o id e o papel); dados do usuário em `GET /auth/eu` ([ADR-0021](adr/0021-login-tokens-e-user-info.md))

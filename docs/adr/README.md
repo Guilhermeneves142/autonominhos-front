@@ -25,3 +25,4 @@ editada: se a decisão mudar, cria-se uma nova ADR que **substitui** a anterior.
 | [0018](0018-backend-nestjs-postgresql.md) | Backend próprio em NestJS + PostgreSQL | Aceita |
 | [0019](0019-convencoes-da-api.md) | Convenções da API e contrato tipado com o front | Aceita |
 | [0020](0020-modelo-de-dados.md) | Modelo de dados: família em toda tabela, fuso, ocorrências sob demanda | Aceita |
+| [0021](0021-login-tokens-e-user-info.md) | Login devolve só tokens; dados do usuário em `GET /auth/eu` | Aceita |

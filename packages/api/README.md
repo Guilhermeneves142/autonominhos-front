@@ -39,6 +39,14 @@ if (error) {
 }
 ```
 
+- **Login em duas chamadas** ([ADR-0021](../../docs/adr/0021-login-tokens-e-user-info.md)): `POST /auth/entrar` devolve só
+  os tokens; guarde-os e peça quem é o usuário em `GET /auth/eu`:
+
+  ```ts
+  const { data: tokens } = await api.POST('/auth/entrar', { body: { email, password } });
+  session.save(tokens);                                   // tokenType, accessToken, expiresIn, refreshToken
+  const { data: me } = await api.GET('/auth/eu');         // Schemas['Usuario']: role 'responsavel' | 'crianca'
+  ```
 - Listas vêm como `{ items }`; paginadas, `{ items, nextCursor }` (passe `query: { cursor: nextCursor }`).
 - Datas: instantes em ISO UTC (`...Z`), dias como `YYYY-MM-DD` no fuso da família, horários como `HH:MM`.
 - Trocas e bônus pedem `Idempotency-Key`: `newIdempotencyKey()` uma vez por intenção; repita a mesma no retry.
