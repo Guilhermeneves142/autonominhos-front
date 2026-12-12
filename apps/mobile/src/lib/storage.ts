@@ -1,4 +1,4 @@
-// Celular: kv-store síncrono do expo-sqlite (persistência local do protótipo).
+// Phone: synchronous kv-store of expo-sqlite (local persistence of the prototype).
 import Storage from "expo-sqlite/kv-store";
 import type { StateStorage } from "zustand/middleware";
 

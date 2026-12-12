@@ -219,14 +219,14 @@ Na Web as fontes vêm de `next/font` (`layout.tsx`). No celular vêm de `@expo-g
 ## 13. Receitas (para pessoas e agentes)
 
 **Tela nova na Web (pais)**
-1. Crie `apps/web/src/app/pais/<rota>/page.tsx`. O layout `pais/layout.tsx` já põe o menu lateral.
+1. Crie `apps/web/src/app/parents/<rota>/page.tsx`. O layout `parents/layout.tsx` já põe o menu lateral.
 2. Comece com `<PageHeader eyebrow="…" title="…" description="…" actions={…} />` (`components/app/bits.tsx`).
 3. Conteúdo em `Card` (`components/ui/card.tsx`). Listas: linha com `IconTile` + texto + ações.
 4. Uma ação principal: `<Button>` (variante padrão, amarela). As outras: `variant="outline"` ou `"ghost"`.
 5. Adicione o item no menu de `components/shells/parent-shell.tsx`, com ícone Lucide.
 
 **Tela nova no app (criança)**
-1. Crie `apps/mobile/src/app/crianca/(tabs)/<rota>.tsx` (aba) ou `crianca/<rota>.tsx` (empilhada).
+1. Crie `apps/mobile/src/app/child/(tabs)/<rota>.tsx` (aba) ou `child/<rota>.tsx` (empilhada).
 2. Estrutura: `<Screen>` → `<ChildHeader />` → título `<Txt variant="display">` com no máximo um trecho marca-texto → `Card`s.
 3. Botões `Button` (`size="xl"` para a ação principal da criança), ícones via `icon={IconeLucide}`.
 4. Cores só de `const t = useTheme()`; sombras só `t.relief(n)`.

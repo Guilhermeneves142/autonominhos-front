@@ -1,6 +1,6 @@
-// Kit de UI do celular. Mesmos princípios da Web (shadcn): alvos ≥ 48pt, rótulo
-// acessível em todo controle, cor nunca sozinha (sempre ícone + texto).
-// Linguagem visual: contorno em tinta, sombra "carimbada" e botões em pílula.
+// Phone UI kit. Same principles as the Web (shadcn): targets ≥ 48pt, an accessible
+// label on every control, color never alone (always icon + text).
+// Visual language: ink outline, "stamped" shadow and pill buttons.
 import type { LucideIcon } from "lucide-react-native";
 import { Pressable, ScrollView, StyleSheet, Text, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -26,7 +26,7 @@ export function Txt({
   weight?: "regular" | "bold" | "black";
   tone?: TxtTone;
   align?: TextStyle["textAlign"];
-  /** Rótulos técnicos/contadores em JetBrains Mono. */
+  /** Technical labels/counters in JetBrains Mono. */
   mono?: boolean;
 }) {
   const t = useTheme();
@@ -41,7 +41,7 @@ export function Txt({
     onHighlight: t.colors.onHighlight,
   }[tone];
   const w = weight ?? (DISPLAY.includes(variant) ? "black" : "regular");
-  // Fonte escolhida pela família (Atkinson, Lexend…) vence a da marca: usa a do sistema.
+  // The font chosen by the family (Atkinson, Lexend…) beats the brand's: use the system one.
   const family = t.readingFontOverride ? undefined : mono ? FONTS.mono : w === "black" ? FONTS.display : w === "bold" ? FONTS.bodyBold : FONTS.body;
   const fontWeight = family ? undefined : w === "black" ? "800" : w === "bold" ? "700" : "400";
   return (
@@ -64,7 +64,7 @@ export function Txt({
   );
 }
 
-/** Rótulo curto em mono, caixa alta (o "eyebrow" do cutia). */
+/** Short label in mono, uppercase (the "eyebrow" of the cutia). */
 export function Eyebrow({ children, tone = "muted", style }: { children: React.ReactNode; tone?: TxtTone; style?: StyleProp<TextStyle> }) {
   return (
     <Txt variant="caption" mono tone={tone} style={[{ textTransform: "uppercase", letterSpacing: 1.4 }, style]}>
@@ -73,7 +73,7 @@ export function Eyebrow({ children, tone = "muted", style }: { children: React.R
   );
 }
 
-/** Pílula com contorno (selo "AGORA", contadores etc.). */
+/** Pill with an outline ("AGORA" badge, counters etc.). */
 export function Pill({ children, bg, style, accessibilityLabel }: { children: React.ReactNode; bg?: string; style?: StyleProp<ViewStyle>; accessibilityLabel?: string }) {
   const t = useTheme();
   return (
@@ -129,7 +129,7 @@ export function Button({
 }: Omit<PressableProps, "style" | "children"> & {
   label: string;
   icon?: LucideIcon;
-  /** Preenche o ícone (▶ sólido, estrela cheia). */
+  /** Fills the icon (solid ▶, filled star). */
   iconFill?: boolean;
   variant?: "primary" | "dark" | "outline" | "soft" | "ghost";
   size?: "md" | "lg" | "xl";
@@ -156,7 +156,7 @@ export function Button({
           borderWidth: ghost ? 0 : t.borderWidth,
           opacity: disabled ? 0.45 : 1,
         },
-        // Ao apertar, o botão "afunda" na própria sombra.
+        // When pressed, the button "sinks" into its own shadow.
         ghost ? null : pressed && !disabled ? { transform: t.reducedMotion ? [] : [{ translateX: shadow - 1 }, { translateY: shadow - 1 }], boxShadow: `1px 1px 0px 0px ${t.colors.inkShadow}` } : t.relief(shadow),
         style,
       ]}
@@ -188,7 +188,7 @@ export function Bar({ value, color, height = 14 }: { value: number; color?: stri
   );
 }
 
-/** Botão quadrado só de ícone (setas de ordem, cadeado, fechar). Sempre com rótulo acessível. */
+/** Square icon-only button (order arrows, lock, close). Always with an accessible label. */
 export function IconButton({ icon, label, onPress, size = 44, bg, style }: { icon: LucideIcon; label: string; onPress: () => void; size?: number; bg?: string; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   return (

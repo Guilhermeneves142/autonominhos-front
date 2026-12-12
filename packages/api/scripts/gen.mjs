@@ -1,8 +1,8 @@
-// Gera src/schema.d.ts a partir do contrato OpenAPI do autonominhos-back (ADR-0019).
+// Generates src/schema.d.ts from the autonominhos-back OpenAPI contract (ADR-0019).
 //
-//   pnpm --filter @app/api gen                 # lê ../autonominhos-back/openapi.json (repositórios lado a lado)
-//   OPENAPI_URL=http://localhost:3333/docs-json pnpm --filter @app/api gen   # ou da API rodando
-//   pnpm --filter @app/api gen:check           # falha se o arquivo gerado estiver desatualizado
+//   pnpm --filter @app/api gen                 # reads ../autonominhos-back/openapi.json (repositories side by side)
+//   OPENAPI_URL=http://localhost:3333/docs-json pnpm --filter @app/api gen   # or from the running API
+//   pnpm --filter @app/api gen:check           # fails if the generated file is out of date
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import openapiTS, { astToString } from 'openapi-typescript';

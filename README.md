@@ -25,9 +25,9 @@ pnpm lint           # ESLint + guarda do design system
 | Onde | O que ver |
 |---|---|
 | `/` | Entrada; botão para **reiniciar a demo** |
-| `/login` → `/pais` | Visão semanal, fila de confirmação (individual ou em lote), tarefas, recompensas, agenda escolar (sync FIAP School simulado), família (vários responsáveis + histórico), notificações, acessibilidade |
-| `/cadastro` | Primeiro acesso: conta → filhos → acessibilidade de cada um |
-| `/perfis` → `/crianca` | Escolher Lia (7, modo simples + fonte grande), Theo (11, baixo estímulo) ou Bia (15, tema escuro) |
+| `/login` → `/parents` | Visão semanal, fila de confirmação (individual ou em lote), tarefas, recompensas, agenda escolar (sync FIAP School simulado), família (vários responsáveis + histórico), notificações, acessibilidade |
+| `/sign-up` | Primeiro acesso: conta → filhos → acessibilidade de cada um |
+| `/profiles` → `/child` | Escolher Lia (7, modo simples + fonte grande), Theo (11, baixo estímulo) ou Bia (15, tema escuro) |
 | Tarefa | Passos guiados, timer visual, **modo foco**, pedir ajuda, foto |
 | Progresso / Loja | Maestria por habilidade, troca de pontos por experiências |
 

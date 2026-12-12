@@ -13,16 +13,16 @@ import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/crianca", label: "Meu dia", icon: CalendarHeart },
-  { href: "/crianca/progresso", label: "Progresso", icon: Sprout },
-  { href: "/crianca/loja", label: "Loja", icon: Gift },
+  { href: "/child", label: "Meu dia", icon: CalendarHeart },
+  { href: "/child/progress", label: "Progresso", icon: Sprout },
+  { href: "/child/store", label: "Loja", icon: Gift },
 ];
 
 function Points({ childId }: { childId: string }) {
   const points = useBalance(childId);
   return (
     <Link
-      href="/crianca/loja"
+      href="/child/store"
       className="flex min-h-11 items-center gap-1.5 rounded-full border-2 border-ink bg-highlight px-4 font-mono font-bold text-on-highlight shadow-[2px_2px_0_0_var(--ink-shadow)] outline-none focus-visible:ring-4 focus-visible:ring-ring/40"
       aria-label={`${points} pontos. Abrir a loja`}
     >
@@ -39,10 +39,10 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
   const prefs = usePreferences(childId);
   useApplyPreferences(prefs);
   const [pinOpen, setPinOpen] = useState(false);
-  const inTask = pathname.startsWith("/crianca/tarefa");
+  const inTask = pathname.startsWith("/child/task");
 
   useEffect(() => {
-    if (!child) router.replace("/perfis");
+    if (!child) router.replace("/profiles");
   }, [child, router]);
   if (!child || !childId) return null;
 
@@ -69,7 +69,7 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
         <nav aria-label="Navegação da criança" className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-ink bg-card">
           <ul className="mx-auto grid max-w-3xl grid-cols-3 gap-2 p-2">
             {NAV.map((n) => {
-              const active = n.href === "/crianca" ? pathname === "/crianca" : pathname.startsWith(n.href);
+              const active = n.href === "/child" ? pathname === "/child" : pathname.startsWith(n.href);
               return (
                 <li key={n.href}>
                   <Link
@@ -89,7 +89,7 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
           </ul>
         </nav>
       )}
-      <PinDialog open={pinOpen} onOpenChange={setPinOpen} onSuccess={() => router.push("/pais")} />
+      <PinDialog open={pinOpen} onOpenChange={setPinOpen} onSuccess={() => router.push("/parents")} />
     </div>
   );
 }

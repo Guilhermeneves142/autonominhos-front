@@ -25,24 +25,24 @@ import { useApplyPreferences, usePreferences } from "@/lib/a11y";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/pais", label: "Painel da semana", icon: LayoutDashboard },
-  { href: "/pais/aprovacoes", label: "Fila de confirmação", icon: CheckCheck, badge: "queue" as const },
-  { href: "/pais/tarefas", label: "Tarefas", icon: ListTodo },
-  { href: "/pais/recompensas", label: "Recompensas", icon: Gift },
-  { href: "/pais/agenda", label: "Agenda escolar", icon: CalendarDays },
-  { href: "/pais/familia", label: "Família", icon: Users },
-  { href: "/pais/notificacoes", label: "Notificações", icon: Bell, badge: "notif" as const },
-  { href: "/pais/preferencias", label: "Acessibilidade", icon: Settings2 },
+  { href: "/parents", label: "Painel da semana", icon: LayoutDashboard },
+  { href: "/parents/approvals", label: "Fila de confirmação", icon: CheckCheck, badge: "queue" as const },
+  { href: "/parents/tasks", label: "Tarefas", icon: ListTodo },
+  { href: "/parents/rewards", label: "Recompensas", icon: Gift },
+  { href: "/parents/agenda", label: "Agenda escolar", icon: CalendarDays },
+  { href: "/parents/family", label: "Família", icon: Users },
+  { href: "/parents/notifications", label: "Notificações", icon: Bell, badge: "notif" as const },
+  { href: "/parents/preferences", label: "Acessibilidade", icon: Settings2 },
 ];
 
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const queue = useApp((s) => s.occurrences.filter((o) => o.status === "enviada").length);
+  const queue = useApp((s) => s.occurrences.filter((o) => o.status === "submitted").length);
   const unread = useApp((s) => s.notifications.filter((n) => !n.read).length + s.helpRequests.filter((h) => !h.acknowledgedBy).length);
   return (
     <nav aria-label="Área dos pais" className="flex flex-col gap-1">
       {NAV.map(({ href, label, icon: Icon, badge }) => {
-        const active = href === "/pais" ? pathname === "/pais" : pathname.startsWith(href);
+        const active = href === "/parents" ? pathname === "/parents" : pathname.startsWith(href);
         const count = badge === "queue" ? queue : badge === "notif" ? unread : 0;
         return (
           <Link
@@ -82,7 +82,7 @@ export function ParentShell({ children }: { children: React.ReactNode }) {
 
   const footer = (
     <div className="mt-auto flex flex-col gap-3 border-t-2 border-dashed border-ink/20 pt-4">
-      <Button variant="outline" onClick={() => router.push("/perfis")}>
+      <Button variant="outline" onClick={() => router.push("/profiles")}>
         <Baby /> Abrir modo criança
       </Button>
       <div className="flex items-center gap-3 px-1">
@@ -104,7 +104,7 @@ export function ParentShell({ children }: { children: React.ReactNode }) {
         Pular para o conteúdo
       </a>
       <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-6 border-r-2 border-ink bg-card p-4 lg:flex">
-        <Link href="/pais" className="px-2 pt-2 outline-none focus-visible:ring-4 focus-visible:ring-ring/40 rounded-xl">
+        <Link href="/parents" className="px-2 pt-2 outline-none focus-visible:ring-4 focus-visible:ring-ring/40 rounded-xl">
           <Logo />
         </Link>
         <Nav />

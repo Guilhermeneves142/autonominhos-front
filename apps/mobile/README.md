@@ -6,7 +6,7 @@ Visão da criança no celular. Expo SDK 58 + Expo Router, no Design System "Cade
 pnpm dev:mobile   # na raiz do monorepo; tecla w abre no navegador, ou leia o QR no Expo Go
 ```
 
-- Rotas: `src/app/` (`index` = "Quem vai usar?", `crianca/(tabs)` = Meu dia / Progresso / Loja, `crianca/tarefa/[id]`).
+- Rotas: `src/app/` (`index` = "Quem vai usar?", `child/(tabs)` = Meu dia / Progresso / Loja, `child/task/[id]`).
 - UI: `src/components/ui.tsx`, `src/components/icon.tsx`; tema em `src/lib/theme.tsx` (valores de `@app/tokens`).
 - PIN da demo para sair do modo criança: `1234`.
 

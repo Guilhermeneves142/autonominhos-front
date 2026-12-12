@@ -4,20 +4,20 @@ import { useEffect } from "react";
 import { DEFAULT_PREFERENCES, FONT_SCALE, type Preferences } from "@app/domain";
 import { useApp } from "./store";
 
-/** Preferências de quem está usando a tela agora (responsável ou criança). */
+/** Preferences of whoever is using the screen right now (guardian or child). */
 export function usePreferences(ownerId: string | null | undefined): Preferences {
   return useApp((s) => (ownerId ? s.preferences[ownerId] : undefined)) ?? DEFAULT_PREFERENCES;
 }
 
 /**
- * "Motor de tema" (ADR-0008): converte preferências em atributos no <html>,
- * que o globals.css traduz em tokens (fonte, contraste, espaçamento, movimento).
+ * "Theme engine" (ADR-0008): converts preferences into attributes on <html>,
+ * which globals.css translates into tokens (font, contrast, spacing, motion).
  */
 export function useApplyPreferences(prefs: Preferences) {
   useEffect(() => {
     const html = document.documentElement;
     html.style.setProperty("--font-scale", String(FONT_SCALE[prefs.fontLevel]));
-    html.classList.toggle("dark", prefs.theme === "escuro");
+    html.classList.toggle("dark", prefs.theme === "dark");
     html.dataset.contrast = prefs.contrast;
     html.dataset.font = prefs.readingFont;
     html.dataset.spacing = prefs.extraSpacing ? "extra" : "normal";
@@ -26,7 +26,7 @@ export function useApplyPreferences(prefs: Preferences) {
   }, [prefs]);
 }
 
-/** Porta de som (ADR-0009): não toca nada se os sons estiverem desligados. */
+/** Sound port (ADR-0009): plays nothing if sounds are turned off. */
 export function playCue(prefs: Preferences, cue: "ok" | "done" | "tap") {
   if (!prefs.sounds || typeof window === "undefined") return;
   try {
@@ -45,6 +45,6 @@ export function playCue(prefs: Preferences, cue: "ok" | "done" | "tap") {
       osc.stop(ctx.currentTime + i * 0.12 + 0.3);
     });
   } catch {
-    /* sem áudio disponível */
+    /* no audio available */
   }
 }

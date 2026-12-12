@@ -6,7 +6,7 @@ Visão dos pais e da criança. Next.js 16 (App Router) + Tailwind v4 + shadcn (B
 pnpm dev:web      # na raiz do monorepo → http://localhost:3000
 ```
 
-- Rotas: `src/app/` (`/pais/*` responsáveis, `/crianca/*` criança, `/cadastro`, `/login`, `/perfis`).
+- Rotas: `src/app/` (`/parents/*` responsáveis, `/child/*` criança, `/sign-up`, `/login`, `/profiles`).
 - Componentes: `src/components/ui` (shadcn restilizado), `src/components/app` (do produto), `src/components/shells` (layouts).
 - Tema: `src/app/globals.css` + `src/app/tokens.css` (**gerado** de `packages/tokens`, não editar).
 

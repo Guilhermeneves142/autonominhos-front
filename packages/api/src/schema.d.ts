@@ -2,47 +2,7 @@
 // Não edite à mão: mude a API e gere de novo.
 
 export type paths = {
-    "/auth/cadastro": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cria a família e o primeiro responsável; já devolve os tokens
-         * @description Os dados do usuário não vêm aqui: chame GET /auth/eu com o token de acesso.
-         */
-        post: operations["AuthController_signUp"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/entrar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Login do responsável por e-mail e senha
-         * @description Devolve só os tokens. O JWT de acesso carrega o id do usuário (`sub`) e o papel (`role`); nome, e-mail e família vêm de GET /auth/eu.
-         */
-        post: operations["AuthController_signIn"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/eu": {
+    "/auth/me": {
         parameters: {
             query?: never;
             header?: never;
@@ -50,8 +10,8 @@ export type paths = {
             cookie?: never;
         };
         /**
-         * Dados de quem está logado (responsável ou criança)
-         * @description O "user info": chame logo depois de entrar, cadastrar ou parear o aparelho.
+         * Data of whoever is signed in (guardian or child)
+         * @description The "user info": call it right after signing in, signing up or pairing the device.
          */
         get: operations["AuthController_me"];
         put?: never;
@@ -62,7 +22,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/auth/renovar": {
+    "/auth/refresh": {
         parameters: {
             query?: never;
             header?: never;
@@ -71,7 +31,7 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Troca o refresh token por um par novo (o antigo deixa de valer) */
+        /** Exchanges the refresh token for a new pair (the old one stops working) */
         post: operations["AuthController_refresh"];
         delete?: never;
         options?: never;
@@ -79,7 +39,7 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/auth/sair": {
+    "/auth/sign-in": {
         parameters: {
             query?: never;
             header?: never;
@@ -88,7 +48,27 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Encerra a sessão deste aparelho */
+        /**
+         * Guardian sign-in with e-mail and password
+         * @description Returns only the tokens. The access JWT carries the user id (`sub`) and the role (`role`); name, e-mail and family come from GET /auth/me.
+         */
+        post: operations["AuthController_signIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ends this device's session */
         post: operations["AuthController_signOut"];
         delete?: never;
         options?: never;
@@ -96,25 +76,102 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/blocos-de-escolha": {
+    "/auth/sign-up": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Blocos "Eu escolho" da família */
-        get: operations["BlocosDeEscolhaController_list"];
+        get?: never;
         put?: never;
-        /** Cria um bloco (depois ligue as tarefas pelo `choiceGroupId`) */
-        post: operations["BlocosDeEscolhaController_create"];
+        /**
+         * Creates the family and the first guardian; returns the tokens right away
+         * @description User data does not come back here: call GET /auth/me with the access token.
+         */
+        post: operations["AuthController_signUp"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/blocos-de-escolha/{id}": {
+    "/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The family's children */
+        get: operations["FamiliesController_list"];
+        put?: never;
+        /** Registers a child (with default preferences) */
+        post: operations["FamiliesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{childId}/agenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Child's timeline (default: today; up to 31 days)
+         * @description Creates the missing occurrences and marks those from days that already passed as `missed`.
+         */
+        get: operations["OccurrencesController_agenda"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One child */
+        get: operations["FamiliesController_get"];
+        put?: never;
+        post?: never;
+        /** Removes the child and everything of theirs (tasks, points, agenda) */
+        delete: operations["FamiliesController_remove"];
+        options?: never;
+        head?: never;
+        /** Changes a child's data */
+        patch: operations["FamiliesController_update"];
+        trace?: never;
+    };
+    "/choice-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The family's "Eu escolho" blocks */
+        get: operations["ChoiceGroupsController_list"];
+        put?: never;
+        /** Creates a block (then link the tasks through `choiceGroupId`) */
+        post: operations["ChoiceGroupsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/choice-groups/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -124,87 +181,30 @@ export type paths = {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove o bloco (as tarefas continuam, fora do bloco) */
-        delete: operations["BlocosDeEscolhaController_remove"];
+        /** Removes the block (the tasks remain, outside the block) */
+        delete: operations["ChoiceGroupsController_remove"];
         options?: never;
         head?: never;
-        /** Renomeia o bloco */
-        patch: operations["BlocosDeEscolhaController_update"];
+        /** Renames the block */
+        patch: operations["ChoiceGroupsController_update"];
         trace?: never;
     };
-    "/criancas": {
+    "/family": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Crianças da família */
-        get: operations["FamiliasController_list"];
-        put?: never;
-        /** Cadastra uma criança (com preferências padrão) */
-        post: operations["FamiliasController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/criancas/{childId}/agenda": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Linha do tempo da criança (padrão: hoje; até 31 dias)
-         * @description Cria as ocorrências que faltam e marca como `nao_realizada` as de dias que já passaram.
-         */
-        get: operations["OcorrenciasController_agenda"];
+        /** The signed-in user's family, with guardians and children */
+        get: operations["FamiliesController_getFamily"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/criancas/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Uma criança */
-        get: operations["FamiliasController_get"];
-        put?: never;
-        post?: never;
-        /** Remove a criança e tudo dela (tarefas, pontos, agenda) */
-        delete: operations["FamiliasController_remove"];
-        options?: never;
-        head?: never;
-        /** Altera os dados de uma criança */
-        patch: operations["FamiliasController_update"];
-        trace?: never;
-    };
-    "/familia": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A família de quem está logado, com responsáveis e crianças */
-        get: operations["FamiliasController_getFamily"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Altera nome ou fuso da família */
-        patch: operations["FamiliasController_updateFamily"];
+        /** Changes the family's name or time zone */
+        patch: operations["FamiliesController_updateFamily"];
         trace?: never;
     };
     "/health": {
@@ -214,7 +214,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** API e banco respondendo */
+        /** API and database responding */
         get: operations["HealthController_check"];
         put?: never;
         post?: never;
@@ -224,25 +224,25 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/ocorrencias/{id}": {
+    "/occurrences/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Uma ocorrência */
-        get: operations["OcorrenciasController_get"];
+        /** One occurrence */
+        get: operations["OccurrencesController_get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Marca etapas feitas ou a ordem escolhida (não muda o estado) */
-        patch: operations["OcorrenciasController_update"];
+        /** Marks completed steps or the chosen order (does not change the status) */
+        patch: operations["OccurrencesController_update"];
         trace?: never;
     };
-    "/ocorrencias/{id}/iniciar": {
+    "/occurrences/{id}/finish": {
         parameters: {
             query?: never;
             header?: never;
@@ -251,15 +251,15 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Começa a tarefa (só no dia dela) */
-        post: operations["OcorrenciasController_start"];
+        /** Finishes the task: `auto` completes it and credits the points; `photo` and `guardian` go to the approval queue */
+        post: operations["OccurrencesController_finish"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/ocorrencias/{id}/pausar": {
+    "/occurrences/{id}/pause": {
         parameters: {
             query?: never;
             header?: never;
@@ -268,15 +268,15 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Pausa a tarefa */
-        post: operations["OcorrenciasController_pause"];
+        /** Pauses the task */
+        post: operations["OccurrencesController_pause"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/ocorrencias/{id}/retomar": {
+    "/occurrences/{id}/resume": {
         parameters: {
             query?: never;
             header?: never;
@@ -285,15 +285,15 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Retoma a tarefa pausada */
-        post: operations["OcorrenciasController_resume"];
+        /** Resumes the paused task */
+        post: operations["OccurrencesController_resume"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/ocorrencias/{id}/tentar-novamente": {
+    "/occurrences/{id}/start": {
         parameters: {
             query?: never;
             header?: never;
@@ -302,15 +302,15 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Recomeça uma tarefa devolvida com recado */
-        post: operations["OcorrenciasController_retry"];
+        /** Starts the task (only on its day) */
+        post: operations["OccurrencesController_start"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/ocorrencias/{id}/terminar": {
+    "/occurrences/{id}/try-again": {
         parameters: {
             query?: never;
             header?: never;
@@ -319,52 +319,52 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Termina a tarefa: `auto` conclui e credita os pontos; `foto` e `responsavel` vão para a fila */
-        post: operations["OcorrenciasController_finish"];
+        /** Restarts a task that was sent back with a note */
+        post: operations["OccurrencesController_retry"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/tarefas": {
+    "/tasks": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Tarefas da família (ativas; `archived=true` para as arquivadas) */
-        get: operations["TarefasController_list"];
+        /** The family's tasks (active; `archived=true` for archived ones) */
+        get: operations["TasksController_list"];
         put?: never;
-        /** Cria uma tarefa */
-        post: operations["TarefasController_create"];
+        /** Creates a task */
+        post: operations["TasksController_create"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/tarefas/{id}": {
+    "/tasks/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Uma tarefa */
-        get: operations["TarefasController_get"];
+        /** One task */
+        get: operations["TasksController_get"];
         put?: never;
         post?: never;
-        /** Arquiva a tarefa (o histórico e os pontos continuam) */
-        delete: operations["TarefasController_archive"];
+        /** Archives the task (history and points remain) */
+        delete: operations["TasksController_archive"];
         options?: never;
         head?: never;
         /**
-         * Altera uma tarefa
-         * @description As ocorrências ainda não começadas, de hoje em diante, passam a seguir o modelo novo.
+         * Changes a task
+         * @description Occurrences not yet started, from today on, follow the new template.
          */
-        patch: operations["TarefasController_update"];
+        patch: operations["TasksController_update"];
         trace?: never;
     };
 };
@@ -372,67 +372,22 @@ export type webhooks = Record<string, never>;
 export type components = {
     schemas: {
         Agenda: {
-            items: components["schemas"]["Ocorrencia"][];
+            items: components["schemas"]["Occurrence"][];
             timezone: string;
             /** Format: date */
             today: string;
         };
-        AlterarCrianca: {
-            avatar?: string;
-            birthYear?: number;
-            color?: string;
-            grade?: string;
-            name?: string;
-        };
-        AlterarFamilia: {
-            name?: string;
-            timezone?: string;
-        };
-        AlterarOcorrencia: {
-            completedSteps?: string[];
-            order?: number;
-        };
-        AlterarTarefa: {
+        ApiError: {
             /** @enum {string} */
-            category?: "autocuidado" | "estudo" | "casa" | "organizacao" | "saude" | "familia";
-            childIds?: string[];
-            /** Format: uuid */
-            choiceGroupId?: string | null;
-            /** @enum {string} */
-            confirmationLevel?: "auto" | "foto" | "responsavel";
-            estimatedMinutes?: number;
-            icon?: string;
-            /** @enum {string} */
-            period?: "manha" | "tarde" | "noite";
-            points?: number;
-            /** Format: uuid */
-            skillId?: string;
-            steps?: {
-                icon?: string;
-                id?: string;
-                label: string;
+            code: "VALIDATION" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "ALREADY_EXISTS" | "INVALID_REFERENCE" | "BUSINESS_RULE" | "PAYLOAD_TOO_LARGE" | "TOO_MANY_REQUESTS" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "INVALID_CREDENTIALS" | "INVALID_TRANSITION" | "CHOICE_ALREADY_MADE" | "NOT_TODAY" | "INSUFFICIENT_BALANCE";
+            details?: {
+                message: string;
+                path: string;
             }[];
-            time?: string;
-            title?: string;
-            weekdays?: number[];
+            message: string;
+            statusCode: number;
         };
-        BlocoDeEscolha: {
-            /** Format: uuid */
-            id: string;
-            templateIds: string[];
-            title: string;
-        };
-        BlocoDeEscolhaEntrada: {
-            title: string;
-        };
-        Cadastro: {
-            displayName: string;
-            email: string;
-            familyName: string;
-            password: string;
-            timezone?: string;
-        };
-        Crianca: {
+        Child: {
             avatar: string;
             birthYear: number;
             color: string;
@@ -443,25 +398,53 @@ export type components = {
             id: string;
             name: string;
         };
-        CriarCrianca: {
+        ChildList: {
+            items: components["schemas"]["Child"][];
+        };
+        ChildUser: {
+            /** Format: uuid */
+            childId: string;
+            /** Format: uuid */
+            familyId: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            pairingId: string;
+            /** @enum {string} */
+            role: "child";
+        };
+        ChoiceGroup: {
+            /** Format: uuid */
+            id: string;
+            templateIds: string[];
+            title: string;
+        };
+        ChoiceGroupInput: {
+            title: string;
+        };
+        ChoiceGroupList: {
+            items: components["schemas"]["ChoiceGroup"][];
+        };
+        CreateChild: {
             avatar: string;
             birthYear: number;
             color: string;
             grade: string;
             name: string;
         };
-        CriarTarefa: {
+        CreateTask: {
             /** @enum {string} */
-            category: "autocuidado" | "estudo" | "casa" | "organizacao" | "saude" | "familia";
+            category: "self_care" | "study" | "home" | "organization" | "health" | "family";
             childIds: string[];
             /** Format: uuid */
             choiceGroupId?: string | null;
             /** @enum {string} */
-            confirmationLevel: "auto" | "foto" | "responsavel";
+            confirmationLevel: "auto" | "photo" | "guardian";
             estimatedMinutes: number;
             icon: string;
             /** @enum {string} */
-            period: "manha" | "tarde" | "noite";
+            period: "morning" | "afternoon" | "evening";
             points: number;
             /** Format: uuid */
             skillId: string;
@@ -475,43 +458,43 @@ export type components = {
             title: string;
             weekdays: number[];
         };
-        Entrar: {
-            email: string;
-            password: string;
-        };
-        Erro: {
-            /** @enum {string} */
-            code: "VALIDACAO" | "NAO_AUTENTICADO" | "SEM_PERMISSAO" | "NAO_ENCONTRADO" | "CONFLITO" | "JA_EXISTE" | "REFERENCIA_INVALIDA" | "REGRA_DE_NEGOCIO" | "CORPO_GRANDE_DEMAIS" | "MUITAS_REQUISICOES" | "ERRO_INTERNO" | "SERVICO_INDISPONIVEL" | "CREDENCIAIS_INVALIDAS" | "TRANSICAO_INVALIDA" | "ESCOLHA_JA_FEITA" | "FORA_DO_DIA" | "SALDO_INSUFICIENTE";
-            details?: {
-                message: string;
-                path: string;
-            }[];
-            message: string;
-            statusCode: number;
-        };
-        Etapa: {
-            icon?: string;
-            id: string;
-            label: string;
-        };
-        Familia: {
-            children: components["schemas"]["Crianca"][];
-            guardians: components["schemas"]["ResponsavelResumo"][];
+        Family: {
+            children: components["schemas"]["Child"][];
+            guardians: components["schemas"]["GuardianSummary"][];
             /** Format: uuid */
             id: string;
             name: string;
             timezone: string;
         };
-        ListaDeBlocosDeEscolha: {
-            items: components["schemas"]["BlocoDeEscolha"][];
+        FinishOccurrence: {
+            completedSteps?: string[];
+            evidencePath?: string;
         };
-        ListaDeCriancas: {
-            items: components["schemas"]["Crianca"][];
+        GuardianSummary: {
+            /** Format: email */
+            email: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
-        ListaDeTarefas: {
-            items: components["schemas"]["Tarefa"][];
+        GuardianUser: {
+            /** Format: email */
+            email: string;
+            /** Format: uuid */
+            familyId: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            role: "guardian";
         };
-        Ocorrencia: {
+        Health: {
+            /** @enum {string} */
+            database: "up";
+            /** @enum {string} */
+            status: "ok";
+        };
+        Occurrence: {
             /** Format: uuid */
             childId: string;
             /** Format: date-time */
@@ -527,38 +510,59 @@ export type components = {
             /** Format: date-time */
             startedAt: string | null;
             /** @enum {string} */
-            status: "agendada" | "em_andamento" | "pausada" | "enviada" | "tentar_de_novo" | "concluida" | "nao_realizada";
+            status: "scheduled" | "in_progress" | "paused" | "submitted" | "try_again" | "completed" | "missed";
             /** Format: date-time */
             submittedAt: string | null;
-            task: components["schemas"]["TarefaDaOcorrencia"];
+            task: components["schemas"]["OccurrenceTask"];
             /** Format: uuid */
             templateId: string;
+        };
+        OccurrenceTask: {
+            /** @enum {string} */
+            category: "self_care" | "study" | "home" | "organization" | "health" | "family";
+            /** Format: uuid */
+            choiceGroupId: string | null;
+            /** @enum {string} */
+            confirmationLevel: "auto" | "photo" | "guardian";
+            estimatedMinutes: number;
+            icon: string;
+            /** @enum {string} */
+            period: "morning" | "afternoon" | "evening";
+            points: number;
+            /** Format: uuid */
+            skillId: string;
+            steps: components["schemas"]["Step"][];
+            time: string;
+            title: string;
         };
         RefreshToken: {
             refreshToken: string;
         };
-        ResponsavelResumo: {
-            /** Format: email */
+        SignIn: {
             email: string;
-            /** Format: uuid */
+            password: string;
+        };
+        SignUp: {
+            displayName: string;
+            email: string;
+            familyName: string;
+            password: string;
+            timezone?: string;
+        };
+        Step: {
+            icon?: string;
             id: string;
-            name: string;
+            label: string;
         };
-        Saude: {
-            /** @enum {string} */
-            database: "up";
-            /** @enum {string} */
-            status: "ok";
-        };
-        Tarefa: {
+        Task: {
             archived: boolean;
             /** @enum {string} */
-            category: "autocuidado" | "estudo" | "casa" | "organizacao" | "saude" | "familia";
+            category: "self_care" | "study" | "home" | "organization" | "health" | "family";
             childIds: string[];
             /** Format: uuid */
             choiceGroupId: string | null;
             /** @enum {string} */
-            confirmationLevel: "auto" | "foto" | "responsavel";
+            confirmationLevel: "auto" | "photo" | "guardian";
             /** Format: date-time */
             createdAt: string;
             estimatedMinutes: number;
@@ -566,38 +570,19 @@ export type components = {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            period: "manha" | "tarde" | "noite";
+            period: "morning" | "afternoon" | "evening";
             points: number;
             /** Format: uuid */
             skillId: string;
-            steps: components["schemas"]["Etapa"][];
+            steps: components["schemas"]["Step"][];
             time: string;
             title: string;
             /** Format: date-time */
             updatedAt: string;
             weekdays: number[];
         };
-        TarefaDaOcorrencia: {
-            /** @enum {string} */
-            category: "autocuidado" | "estudo" | "casa" | "organizacao" | "saude" | "familia";
-            /** Format: uuid */
-            choiceGroupId: string | null;
-            /** @enum {string} */
-            confirmationLevel: "auto" | "foto" | "responsavel";
-            estimatedMinutes: number;
-            icon: string;
-            /** @enum {string} */
-            period: "manha" | "tarde" | "noite";
-            points: number;
-            /** Format: uuid */
-            skillId: string;
-            steps: components["schemas"]["Etapa"][];
-            time: string;
-            title: string;
-        };
-        TerminarOcorrencia: {
-            completedSteps?: string[];
-            evidencePath?: string;
+        TaskList: {
+            items: components["schemas"]["Task"][];
         };
         Tokens: {
             accessToken: string;
@@ -606,31 +591,46 @@ export type components = {
             /** @enum {string} */
             tokenType: "Bearer";
         };
-        Usuario: components["schemas"]["UsuarioResponsavel"] | components["schemas"]["UsuarioCrianca"];
-        UsuarioCrianca: {
-            /** Format: uuid */
-            childId: string;
-            /** Format: uuid */
-            familyId: string;
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** Format: uuid */
-            pairingId: string;
-            /** @enum {string} */
-            role: "crianca";
+        UpdateChild: {
+            avatar?: string;
+            birthYear?: number;
+            color?: string;
+            grade?: string;
+            name?: string;
         };
-        UsuarioResponsavel: {
-            /** Format: email */
-            email: string;
-            /** Format: uuid */
-            familyId: string;
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** @enum {string} */
-            role: "responsavel";
+        UpdateFamily: {
+            name?: string;
+            timezone?: string;
         };
+        UpdateOccurrence: {
+            completedSteps?: string[];
+            order?: number;
+        };
+        UpdateTask: {
+            /** @enum {string} */
+            category?: "self_care" | "study" | "home" | "organization" | "health" | "family";
+            childIds?: string[];
+            /** Format: uuid */
+            choiceGroupId?: string | null;
+            /** @enum {string} */
+            confirmationLevel?: "auto" | "photo" | "guardian";
+            estimatedMinutes?: number;
+            icon?: string;
+            /** @enum {string} */
+            period?: "morning" | "afternoon" | "evening";
+            points?: number;
+            /** Format: uuid */
+            skillId?: string;
+            steps?: {
+                icon?: string;
+                id?: string;
+                label: string;
+            }[];
+            time?: string;
+            title?: string;
+            weekdays?: number[];
+        };
+        User: components["schemas"]["GuardianUser"] | components["schemas"]["ChildUser"];
     };
     responses: never;
     parameters: never;
@@ -640,90 +640,6 @@ export type components = {
 };
 export type $defs = Record<string, never>;
 export interface operations {
-    AuthController_signUp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Cadastro"];
-            };
-        };
-        responses: {
-            /** @description Sucesso */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Tokens"];
-                };
-            };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Conflito com o estado atual */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-        };
-    };
-    AuthController_signIn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Entrar"];
-            };
-        };
-        responses: {
-            /** @description Sucesso */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Tokens"];
-                };
-            };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Sem login ou sessão vencida */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-        };
-    };
     AuthController_me: {
         parameters: {
             query?: never;
@@ -733,22 +649,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Usuario"];
+                    "application/json": components["schemas"]["User"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -766,7 +682,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -775,22 +691,64 @@ export interface operations {
                     "application/json": components["schemas"]["Tokens"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    AuthController_signIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignIn"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tokens"];
+                };
+            };
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -808,54 +766,25 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Feito (sem corpo) */
+            /** @description Done (no body) */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    BlocosDeEscolhaController_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Sucesso */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListaDeBlocosDeEscolha"];
-                };
-            };
-            /** @description Sem login ou sessão vencida */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-        };
-    };
-    BlocosDeEscolhaController_create: {
+    AuthController_signUp: {
         parameters: {
             query?: never;
             header?: never;
@@ -864,140 +793,40 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BlocoDeEscolhaEntrada"];
+                "application/json": components["schemas"]["SignUp"];
             };
         };
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BlocoDeEscolha"];
+                    "application/json": components["schemas"]["Tokens"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
-            401: {
+            /** @description Conflicts with the current state */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    BlocosDeEscolhaController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Feito (sem corpo) */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Sem login ou sessão vencida */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Não existe, ou é de outra família */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-        };
-    };
-    BlocosDeEscolhaController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BlocoDeEscolhaEntrada"];
-            };
-        };
-        responses: {
-            /** @description Sucesso */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BlocoDeEscolha"];
-                };
-            };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Sem login ou sessão vencida */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Não existe, ou é de outra família */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-        };
-    };
-    FamiliasController_list: {
+    FamiliesController_list: {
         parameters: {
             query?: never;
             header?: never;
@@ -1006,27 +835,27 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListaDeCriancas"];
+                    "application/json": components["schemas"]["ChildList"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    FamiliasController_create: {
+    FamiliesController_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1035,40 +864,40 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CriarCrianca"];
+                "application/json": components["schemas"]["CreateChild"];
             };
         };
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Crianca"];
+                    "application/json": components["schemas"]["Child"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    OcorrenciasController_agenda: {
+    OccurrencesController_agenda: {
         parameters: {
             query?: {
                 from?: string;
@@ -1082,7 +911,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1091,45 +920,45 @@ export interface operations {
                     "application/json": components["schemas"]["Agenda"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description O papel do usuário não permite esta rota */
+            /** @description The user's role does not allow this route */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Não existe, ou é de outra família */
+            /** @description Does not exist, or belongs to another family */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    FamiliasController_get: {
+    FamiliesController_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1140,45 +969,45 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Crianca"];
+                    "application/json": components["schemas"]["Child"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Não existe, ou é de outra família */
+            /** @description Does not exist, or belongs to another family */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    FamiliasController_remove: {
+    FamiliesController_remove: {
         parameters: {
             query?: never;
             header?: never;
@@ -1189,43 +1018,43 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Feito (sem corpo) */
+            /** @description Done (no body) */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Não existe, ou é de outra família */
+            /** @description Does not exist, or belongs to another family */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    FamiliasController_update: {
+    FamiliesController_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -1236,49 +1065,49 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AlterarCrianca"];
+                "application/json": components["schemas"]["UpdateChild"];
             };
         };
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Crianca"];
+                    "application/json": components["schemas"]["Child"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Não existe, ou é de outra família */
+            /** @description Does not exist, or belongs to another family */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    FamiliasController_getFamily: {
+    ChoiceGroupsController_list: {
         parameters: {
             query?: never;
             header?: never;
@@ -1287,27 +1116,27 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Familia"];
+                    "application/json": components["schemas"]["ChoiceGroupList"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    FamiliasController_updateFamily: {
+    ChoiceGroupsController_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1316,35 +1145,206 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AlterarFamilia"];
+                "application/json": components["schemas"]["ChoiceGroupInput"];
             };
         };
         responses: {
-            /** @description Sucesso */
-            200: {
+            /** @description Success */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Familia"];
+                    "application/json": components["schemas"]["ChoiceGroup"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ChoiceGroupsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done (no body) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Does not exist, or belongs to another family */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ChoiceGroupsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChoiceGroupInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChoiceGroup"];
+                };
+            };
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Does not exist, or belongs to another family */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    FamiliesController_getFamily: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Family"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    FamiliesController_updateFamily: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFamily"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Family"];
+                };
+            };
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -1358,18 +1358,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Saude"];
+                    "application/json": components["schemas"]["Health"];
                 };
             };
         };
     };
-    OcorrenciasController_get: {
+    OccurrencesController_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1380,45 +1380,45 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Ocorrencia"];
+                    "application/json": components["schemas"]["Occurrence"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Não existe, ou é de outra família */
+            /** @description Does not exist, or belongs to another family */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    OcorrenciasController_update: {
+    OccurrencesController_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -1429,335 +1429,67 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AlterarOcorrencia"];
+                "application/json": components["schemas"]["UpdateOccurrence"];
             };
         };
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Ocorrencia"];
+                    "application/json": components["schemas"]["Occurrence"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Não existe, ou é de outra família */
+            /** @description Does not exist, or belongs to another family */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Conflito com o estado atual */
+            /** @description Conflicts with the current state */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Regra de negócio impediu a ação */
+            /** @description A business rule prevented the action */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    OcorrenciasController_start: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Sucesso */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ocorrencia"];
-                };
-            };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Sem login ou sessão vencida */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Não existe, ou é de outra família */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Conflito com o estado atual */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Regra de negócio impediu a ação */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-        };
-    };
-    OcorrenciasController_pause: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Sucesso */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ocorrencia"];
-                };
-            };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Sem login ou sessão vencida */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Não existe, ou é de outra família */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Conflito com o estado atual */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Regra de negócio impediu a ação */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-        };
-    };
-    OcorrenciasController_resume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Sucesso */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ocorrencia"];
-                };
-            };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Sem login ou sessão vencida */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Não existe, ou é de outra família */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Conflito com o estado atual */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Regra de negócio impediu a ação */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-        };
-    };
-    OcorrenciasController_retry: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Sucesso */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ocorrencia"];
-                };
-            };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Sem login ou sessão vencida */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Não existe, ou é de outra família */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Conflito com o estado atual */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-            /** @description Regra de negócio impediu a ação */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
-                };
-            };
-        };
-    };
-    OcorrenciasController_finish: {
+    OccurrencesController_finish: {
         parameters: {
             query?: never;
             header?: never;
@@ -1768,67 +1500,335 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TerminarOcorrencia"];
+                "application/json": components["schemas"]["FinishOccurrence"];
             };
         };
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Ocorrencia"];
+                    "application/json": components["schemas"]["Occurrence"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Não existe, ou é de outra família */
+            /** @description Does not exist, or belongs to another family */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Conflito com o estado atual */
+            /** @description Conflicts with the current state */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Regra de negócio impediu a ação */
+            /** @description A business rule prevented the action */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    TarefasController_list: {
+    OccurrencesController_pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Occurrence"];
+                };
+            };
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Does not exist, or belongs to another family */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description A business rule prevented the action */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    OccurrencesController_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Occurrence"];
+                };
+            };
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Does not exist, or belongs to another family */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description A business rule prevented the action */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    OccurrencesController_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Occurrence"];
+                };
+            };
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Does not exist, or belongs to another family */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description A business rule prevented the action */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    OccurrencesController_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Occurrence"];
+                };
+            };
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Does not exist, or belongs to another family */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description A business rule prevented the action */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    TasksController_list: {
         parameters: {
             query?: {
                 archived?: string;
@@ -1840,36 +1840,36 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListaDeTarefas"];
+                    "application/json": components["schemas"]["TaskList"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    TarefasController_create: {
+    TasksController_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -1878,49 +1878,49 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CriarTarefa"];
+                "application/json": components["schemas"]["CreateTask"];
             };
         };
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Tarefa"];
+                    "application/json": components["schemas"]["Task"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Regra de negócio impediu a ação */
+            /** @description A business rule prevented the action */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    TarefasController_get: {
+    TasksController_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1931,45 +1931,45 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Tarefa"];
+                    "application/json": components["schemas"]["Task"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Não existe, ou é de outra família */
+            /** @description Does not exist, or belongs to another family */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    TarefasController_archive: {
+    TasksController_archive: {
         parameters: {
             query?: never;
             header?: never;
@@ -1980,43 +1980,43 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Feito (sem corpo) */
+            /** @description Done (no body) */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Não existe, ou é de outra família */
+            /** @description Does not exist, or belongs to another family */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
     };
-    TarefasController_update: {
+    TasksController_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -2027,62 +2027,62 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AlterarTarefa"];
+                "application/json": components["schemas"]["UpdateTask"];
             };
         };
         responses: {
-            /** @description Sucesso */
+            /** @description Success */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Tarefa"];
+                    "application/json": components["schemas"]["Task"];
                 };
             };
-            /** @description Dados fora do formato (VALIDACAO, com `details`) */
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sem login ou sessão vencida */
+            /** @description Not signed in, or the session expired */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Não existe, ou é de outra família */
+            /** @description Does not exist, or belongs to another family */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Conflito com o estado atual */
+            /** @description Conflicts with the current state */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Regra de negócio impediu a ação */
+            /** @description A business rule prevented the action */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

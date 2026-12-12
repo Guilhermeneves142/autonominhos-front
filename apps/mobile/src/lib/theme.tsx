@@ -1,16 +1,16 @@
-// "Motor de tema" do celular (ADR-0008): as mesmas preferências A01–A05 da Web,
-// traduzidas em cores, escala de fonte, espaçamento e movimento para o React Native.
+// The phone's "theme engine" (ADR-0008): the same A01–A05 preferences as the Web,
+// translated into colors, font scale, spacing and motion for React Native.
 import { createContext, useContext, useMemo } from "react";
 import { AccessibilityInfo, Platform } from "react-native";
 import { DEFAULT_PREFERENCES, FONT_SCALE, type Preferences } from "@app/domain";
 import { useApp } from "@app/store";
 import { border, fonts, paletteFor, relief as reliefScale, type ColorTokens } from "@app/tokens";
 
-// Cores, fontes e medidas vêm de @app/tokens — a mesma fonte do CSS da Web
-// (docs/07-design-system.md). Aqui só se traduz para o React Native.
+// Colors, fonts and sizes come from @app/tokens — the same source as the Web CSS
+// (docs/07-design-system.md). Here we only translate them to React Native.
 export type Palette = ColorTokens;
 
-/** Famílias carregadas no _layout (expo-google-fonts). */
+/** Families loaded in _layout (expo-google-fonts). */
 export const FONTS = {
   display: fonts.display.expo,
   body: fonts.body.expo,
@@ -22,22 +22,22 @@ export interface Theme {
   colors: Palette;
   dark: boolean;
   prefs: Preferences;
-  /** Multiplica o tamanho base; o sistema ainda aplica a escala do aparelho por cima. */
+  /** Multiplies the base size; the system still applies the device scale on top. */
   fontScale: number;
   lineHeight: number;
   letterSpacing: number;
   borderWidth: number;
-  /** Sombra "carimbada" (deslocada, sem desfoque) — a assinatura visual. */
+  /** "Stamped" shadow (offset, no blur) — the visual signature. */
   relief: (offset?: number) => { boxShadow: string };
-  /** Fonte de leitura escolhida pela família; null = usar as fontes da marca. */
+  /** Reading font chosen by the family; null = use the brand fonts. */
   readingFontOverride: boolean;
   simple: boolean;
   reducedMotion: boolean;
 }
 
 export function themeFor(prefs: Preferences): Theme {
-  const dark = prefs.theme === "escuro";
-  const colors = paletteFor({ dark, highContrast: prefs.contrast === "alto" });
+  const dark = prefs.theme === "dark";
+  const colors = paletteFor({ dark, highContrast: prefs.contrast === "high" });
   return {
     colors,
     dark,
@@ -45,10 +45,10 @@ export function themeFor(prefs: Preferences): Theme {
     fontScale: FONT_SCALE[prefs.fontLevel],
     lineHeight: prefs.extraSpacing ? 1.6 : 1.3,
     letterSpacing: prefs.extraSpacing ? 0.6 : 0,
-    borderWidth: prefs.contrast === "alto" ? border.highContrast : border.default,
+    borderWidth: prefs.contrast === "high" ? border.highContrast : border.default,
     relief: (offset = reliefScale.md) => ({ boxShadow: `${offset}px ${offset}px 0px 0px ${colors.inkShadow}` }),
-    readingFontOverride: prefs.readingFont !== "padrao",
-    simple: prefs.complexity === "simples",
+    readingFontOverride: prefs.readingFont !== "standard",
+    simple: prefs.complexity === "simple",
     reducedMotion: prefs.reducedMotion,
   };
 }
@@ -64,7 +64,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 export const useTheme = () => useContext(ThemeContext);
 
-/** Avisa o leitor de tela (VoiceOver/TalkBack) sem mudar o foco. */
+/** Notifies the screen reader (VoiceOver/TalkBack) without moving focus. */
 export function announce(message: string) {
   if (Platform.OS !== "web") AccessibilityInfo.announceForAccessibility(message);
 }

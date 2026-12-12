@@ -13,13 +13,13 @@ rota, erro, paginação e data de um jeito, e o front teria que tratar cada um.
 ## Decisão
 
 ### Rotas
-- Caminho em **pt-BR, plural, kebab-case**: `/criancas`, `/tarefas`, `/blocos-de-escolha`, `/ocorrencias`.
+- Caminho em **inglês, plural, kebab-case**: `/children`, `/tasks`, `/choice-groups`, `/occurrences` (revisto pela [ADR-0022](0022-codigo-em-ingles.md): antes era pt-BR).
 - **Campos** de JSON e de query em **inglês camelCase**, com os nomes do `@app/domain` (`grade`, `order`, `childIds`);
-  **valores de enum** em pt-BR, iguais aos do domain (`agendada`, `responsavel`).
-- Aninhamento de **um nível**, só para leitura por criança: `/criancas/:childId/agenda`, `/criancas/:childId/extrato`.
-  Recurso com id próprio fica na raiz (`/ocorrencias/:id`).
-- **Ação** é `POST /<recurso>/:id/<verbo>` com 200: `/ocorrencias/:id/iniciar`, `/terminar`, `/tentar-novamente`.
-  Ação em lote no recurso da ação: `POST /aprovacoes { occurrenceIds, decision }`.
+  **valores de enum** em inglês, iguais aos do domain (`scheduled`, `guardian`).
+- Aninhamento de **um nível**, só para leitura por criança: `/children/:childId/agenda`, `/children/:childId/ledger`.
+  Recurso com id próprio fica na raiz (`/occurrences/:id`).
+- **Ação** é `POST /<recurso>/:id/<verbo>` com 200: `/occurrences/:id/start`, `/finish`, `/try-again`.
+  Ação em lote no recurso da ação: `POST /approvals { occurrenceIds, decision }`.
 - `DELETE` de recurso com histórico **arquiva** (ver [ADR-0020](0020-modelo-de-dados.md)) e responde 204.
 - Sem versão na URL (sem `/v1`): o contrato tem `info.version` (semver) e o `openapi.json` versionado no repositório.
 
@@ -52,7 +52,7 @@ Um formato só, para qualquer erro (validação, guard, banco, regra):
   usado como id do registro: repetir a chave devolve o resultado da primeira vez.
 
 ### Sessão e papéis
-- O token diz o papel: `responsavel` ou `crianca` (aparelho pareado, [ADR-0005](0005-personas-e-sessao-crianca.md)).
+- O token diz o papel: `guardian` ou `child` (aparelho pareado, [ADR-0005](0005-personas-e-sessao-crianca.md)).
   Sem `@Roles(...)`, a rota é só de responsável; a criança só alcança o que for liberado de propósito, e só as linhas dela.
 - Revogar o pareamento derruba a sessão da criança na requisição seguinte.
 
@@ -60,7 +60,7 @@ Um formato só, para qualquer erro (validação, guard, banco, regra):
 `src/common` no back: `AppError` e filtro global, `@ApiRoute` (documentação padrão de cada rota), `familyScope` /
 `childScope`, paginação, schemas de data/hora/uuid, `Clock` + `familyToday`, `Tx` + `lockChild`, `recordAudit`,
 `@IdempotencyKey()`. O extrato só é gravado pelo `LedgerService`. O módulo `tarefas` é o **gabarito**; módulo novo nasce de
-`pnpm novo:modulo` e segue o `docs/checklist-modulo.md` do back.
+`pnpm new:module` e segue o `docs/checklist-modulo.md` do back.
 
 ### Contrato com o front
 1. O back gera `openapi.json` (`pnpm openapi`), versionado; o CI falha se estiver desatualizado.

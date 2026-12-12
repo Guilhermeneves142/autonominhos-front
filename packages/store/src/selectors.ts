@@ -29,7 +29,7 @@ export function useTemplatesById() {
   return useMemo(() => new Map(templates.map((t) => [t.id, t])), [templates]);
 }
 
-/** Linha do tempo do dia da criança: tarefas + escola (C01, P07). */
+/** The child's day timeline: tasks + school (C01, P07). */
 export function useTimeline(childId: string, date = todayIso()) {
   const occurrences = useApp((s) => s.occurrences);
   const templates = useApp((s) => s.templates);
@@ -61,7 +61,7 @@ export function useWeekStats(childId?: string): WeekStats {
     const today = todayIso();
     const tpl = new Map(templates.map((t) => [t.id, t]));
     const relevant = occurrences.filter(
-      (o) => (!childId || o.childId === childId) && !tpl.get(o.templateId)?.archived && o.status !== "nao_realizada",
+      (o) => (!childId || o.childId === childId) && !tpl.get(o.templateId)?.archived && o.status !== "missed",
     );
     const byDay = Array.from({ length: 7 }, (_, i) => {
       const date = isoDate(addDays(monday, i));
@@ -69,9 +69,9 @@ export function useWeekStats(childId?: string): WeekStats {
       return {
         date,
         label: new Intl.DateTimeFormat("pt-BR", { weekday: "short" }).format(addDays(monday, i)).replace(".", ""),
-        done: list.filter((o) => o.status === "concluida").length,
-        waiting: list.filter((o) => o.status === "enviada").length,
-        pending: list.filter((o) => !["concluida", "enviada"].includes(o.status) && date <= today).length,
+        done: list.filter((o) => o.status === "completed").length,
+        waiting: list.filter((o) => o.status === "submitted").length,
+        pending: list.filter((o) => !["completed", "submitted"].includes(o.status) && date <= today).length,
         total: list.length,
       };
     });
@@ -80,7 +80,7 @@ export function useWeekStats(childId?: string): WeekStats {
   }, [occurrences, templates, childId]);
 }
 
-/** XP por habilidade = histórico + tarefas concluídas ligadas a ela (R9). */
+/** XP per skill = history + completed tasks linked to it (R9). */
 export function useSkills(childId: string) {
   const skills = useApp((s) => s.skills);
   const base = useApp((s) => s.skillXpBase[childId]);
@@ -90,7 +90,7 @@ export function useSkills(childId: string) {
     const tpl = new Map(templates.map((t) => [t.id, t]));
     return skills.map((skill) => {
       const earned = occurrences.filter(
-        (o) => o.childId === childId && o.status === "concluida" && tpl.get(o.templateId)?.skillId === skill.id,
+        (o) => o.childId === childId && o.status === "completed" && tpl.get(o.templateId)?.skillId === skill.id,
       ).length;
       const xp = (base?.[skill.id] ?? 0) + earned;
       return { skill, xp, earned, mastery: masteryFor(xp) };
@@ -104,7 +104,7 @@ export function useApprovalQueue() {
   return useMemo(() => {
     const tpl = new Map(templates.map((t) => [t.id, t]));
     return occurrences
-      .filter((o) => o.status === "enviada")
+      .filter((o) => o.status === "submitted")
       .map((o) => ({ occurrence: o, template: tpl.get(o.templateId) as TaskTemplate }))
       .sort((a, b) => (b.occurrence.submittedAt ?? "").localeCompare(a.occurrence.submittedAt ?? ""));
   }, [occurrences, templates]);

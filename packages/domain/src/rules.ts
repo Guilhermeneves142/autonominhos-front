@@ -1,5 +1,5 @@
 import type { IconName } from "./icons";
-// Regras de negócio puras (R1–R10 em docs/05-dominio.md).
+// Pure business rules (R1–R10 in docs/05-dominio.md).
 import type {
   ConfirmationLevel,
   FontLevel,
@@ -11,26 +11,26 @@ import type {
   TaskTemplate,
 } from "./types";
 
-// ---------- Máquina de estados da ocorrência ----------
+// ---------- Occurrence state machine ----------
 
 export type TaskEvent =
-  | "iniciar"
-  | "pausar"
-  | "retomar"
-  | "terminar"
-  | "aprovar"
-  | "devolver"
-  | "tentar_novamente"
-  | "encerrar_dia";
+  | "start"
+  | "pause"
+  | "resume"
+  | "finish"
+  | "approve"
+  | "send_back"
+  | "retry"
+  | "end_day";
 
 const TRANSITIONS: Record<TaskStatus, Partial<Record<TaskEvent, TaskStatus>>> = {
-  agendada: { iniciar: "em_andamento", encerrar_dia: "nao_realizada" },
-  em_andamento: { pausar: "pausada", terminar: "enviada" },
-  pausada: { retomar: "em_andamento" },
-  enviada: { aprovar: "concluida", devolver: "tentar_de_novo" },
-  tentar_de_novo: { tentar_novamente: "em_andamento" },
-  concluida: {},
-  nao_realizada: {},
+  scheduled: { start: "in_progress", end_day: "missed" },
+  in_progress: { pause: "paused", finish: "submitted" },
+  paused: { resume: "in_progress" },
+  submitted: { approve: "completed", send_back: "try_again" },
+  try_again: { retry: "in_progress" },
+  completed: {},
+  missed: {},
 };
 
 export class InvalidTransitionError extends Error {
@@ -40,16 +40,16 @@ export class InvalidTransitionError extends Error {
 }
 
 /**
- * Próximo estado. "terminar" depende do nível de confirmação:
- * auto → concluída direto; foto/responsável → enviada para a fila.
+ * Next state. "finish" depends on the confirmation level:
+ * auto → completed directly; photo/guardian → submitted to the queue.
  */
 export function nextStatus(
   from: TaskStatus,
   event: TaskEvent,
-  confirmation: ConfirmationLevel = "responsavel",
+  confirmation: ConfirmationLevel = "guardian",
 ): TaskStatus {
-  if (from === "em_andamento" && event === "terminar" && confirmation === "auto") {
-    return "concluida";
+  if (from === "in_progress" && event === "finish" && confirmation === "auto") {
+    return "completed";
   }
   const to = TRANSITIONS[from][event];
   if (!to) throw new InvalidTransitionError(from, event);
@@ -60,16 +60,16 @@ export function canTransition(from: TaskStatus, event: TaskEvent): boolean {
   return TRANSITIONS[from][event] !== undefined;
 }
 
-// ---------- Pontos (extrato) ----------
+// ---------- Points (ledger) ----------
 
-/** R1: saldo é sempre a soma do extrato. */
+/** R1: the balance is always the sum of the ledger. */
 export function balance(entries: PointEntry[], childId: string): number {
   return entries
     .filter((e) => e.childId === childId)
     .reduce((sum, e) => sum + e.amount, 0);
 }
 
-/** R4: uma referência (ocorrência/troca) gera no máximo um lançamento. */
+/** R4: one reference (occurrence/redemption) produces at most one entry. */
 export function hasEntryFor(entries: PointEntry[], refId: string): boolean {
   return entries.some((e) => e.refId === refId);
 }
@@ -79,7 +79,7 @@ export function canRedeem(currentBalance: number, cost: number): boolean {
   return cost > 0 && currentBalance >= cost;
 }
 
-// ---------- Habilidades e domínio ----------
+// ---------- Skills and domain ----------
 
 export const MASTERY_LEVELS = [
   { min: 0, label: "Descobrindo", icon: "Sprout" },
@@ -106,37 +106,37 @@ export function masteryFor(xp: number) {
   };
 }
 
-/** R10: ao chegar em "Consigo sozinho", sugerir aos pais confirmação automática. */
+/** R10: on reaching "Consigo sozinho", suggest automatic confirmation to the parents. */
 export function suggestsAutonomy(xp: number): boolean {
   return masteryFor(xp).index >= 2;
 }
 
-// ---------- Escolhas (Eu escolho) ----------
+// ---------- Choices (Eu escolho) ----------
 
-/** R6: num grupo de escolha, só 1 ocorrência pode sair de "agendada" no dia. */
+/** R6: in a choice group, only 1 occurrence can leave "scheduled" per day. */
 export function choiceMade(
   groupOccurrences: TaskOccurrence[],
 ): TaskOccurrence | undefined {
-  return groupOccurrences.find((o) => o.status !== "agendada" && o.status !== "nao_realizada");
+  return groupOccurrences.find((o) => o.status !== "scheduled" && o.status !== "missed");
 }
 
-// ---------- Linha do tempo (C01, P07) ----------
+// ---------- Timeline (C01, P07) ----------
 
 export const PERIODS: { id: Period; label: string; icon: IconName; range: [number, number] }[] = [
-  { id: "manha", label: "Manhã", icon: "Sunrise", range: [5, 12] },
-  { id: "tarde", label: "Tarde", icon: "Sun", range: [12, 18] },
-  { id: "noite", label: "Noite", icon: "Moon", range: [18, 24] },
+  { id: "morning", label: "Manhã", icon: "Sunrise", range: [5, 12] },
+  { id: "afternoon", label: "Tarde", icon: "Sun", range: [12, 18] },
+  { id: "evening", label: "Noite", icon: "Moon", range: [18, 24] },
 ];
 
 export function periodForHour(hour: number): Period {
-  if (hour < 12) return "manha";
-  if (hour < 18) return "tarde";
-  return "noite";
+  if (hour < 12) return "morning";
+  if (hour < 18) return "afternoon";
+  return "evening";
 }
 
 export type TimelineItem =
-  | { kind: "tarefa"; time: string; period: Period; occurrence: TaskOccurrence; template: TaskTemplate }
-  | { kind: "escola"; time: string; period: Period; event: SchoolEvent };
+  | { kind: "task"; time: string; period: Period; occurrence: TaskOccurrence; template: TaskTemplate }
+  | { kind: "school"; time: string; period: Period; event: SchoolEvent };
 
 export function buildTimeline(
   occurrences: TaskOccurrence[],
@@ -147,26 +147,26 @@ export function buildTimeline(
   for (const occurrence of occurrences) {
     const template = templates.find((t) => t.id === occurrence.templateId);
     if (!template) continue;
-    items.push({ kind: "tarefa", time: template.time, period: template.period, occurrence, template });
+    items.push({ kind: "task", time: template.time, period: template.period, occurrence, template });
   }
   for (const event of events) {
     const time = event.time ?? "08:00";
-    items.push({ kind: "escola", time, period: periodForHour(Number(time.slice(0, 2))), event });
+    items.push({ kind: "school", time, period: periodForHour(Number(time.slice(0, 2))), event });
   }
   return items.sort((a, b) => {
-    const ao = a.kind === "tarefa" ? a.occurrence.order : undefined;
-    const bo = b.kind === "tarefa" ? b.occurrence.order : undefined;
+    const ao = a.kind === "task" ? a.occurrence.order : undefined;
+    const bo = b.kind === "task" ? b.occurrence.order : undefined;
     if (a.period === b.period && ao !== undefined && bo !== undefined) return ao - bo;
     return a.time.localeCompare(b.time);
   });
 }
 
-// ---------- Acessibilidade ----------
+// ---------- Accessibility ----------
 
-/** A01: 4 níveis, multiplicando a escala do sistema (100% = o que o usuário configurou). */
+/** A01: 4 levels, multiplying the system scale (100% = what the user configured). */
 export const FONT_SCALE: Record<FontLevel, number> = { 1: 0.9, 2: 1, 3: 1.15, 4: 1.3 };
 
-// ---------- Datas ----------
+// ---------- Dates ----------
 
 export function isoDate(d: Date): string {
   const y = d.getFullYear();
@@ -181,7 +181,7 @@ export function addDays(d: Date, days: number): Date {
   return copy;
 }
 
-/** Segunda-feira da semana de `d`. */
+/** Monday of the week of `d`. */
 export function startOfWeek(d: Date): Date {
   const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const diff = (copy.getDay() + 6) % 7;

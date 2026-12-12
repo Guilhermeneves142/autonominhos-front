@@ -7,9 +7,9 @@ import { Button, IconButton, Txt, styles } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
 
 /**
- * Timer visual (C02): o anel diminui conforme o tempo passa. Nunca encerra a
- * tarefa sozinho — tempo é referência, não punição (ADR-0010).
- * `controls={false}` mostra só o tempo previsto (antes de começar).
+ * Visual timer (C02): the ring shrinks as time passes. It never ends the
+ * task by itself — time is a reference, not a punishment (ADR-0010).
+ * `controls={false}` shows only the expected time (before starting).
  */
 export function VisualTimer({ minutes, autoStart = false, big = false, controls = true }: { minutes: number; autoStart?: boolean; big?: boolean; controls?: boolean }) {
   const t = useTheme();

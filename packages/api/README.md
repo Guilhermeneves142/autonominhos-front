@@ -27,25 +27,25 @@ const api = createApiClient({
   getAccessToken: () => session.accessToken,
 });
 
-const { data, error } = await api.POST('/ocorrencias/{id}/terminar', {
+const { data, error } = await api.POST('/occurrences/{id}/finish', {
   params: { path: { id } },
   body: { completedSteps: ['s1', 's2'] },
 });
 if (error) {
   // error: { statusCode, code, message, details? }, `message` já vem em pt-BR para mostrar
-  if (error.code === 'TRANSICAO_INVALIDA') recarregar();
+  if (error.code === 'INVALID_TRANSITION') reload();
 } else {
-  const ocorrencia: Schemas['Ocorrencia'] = data;
+  const occurrence: Schemas['Occurrence'] = data;
 }
 ```
 
-- **Login em duas chamadas** ([ADR-0021](../../docs/adr/0021-login-tokens-e-user-info.md)): `POST /auth/entrar` devolve só
-  os tokens; guarde-os e peça quem é o usuário em `GET /auth/eu`:
+- **Login em duas chamadas** ([ADR-0021](../../docs/adr/0021-login-tokens-e-user-info.md)): `POST /auth/sign-in` devolve só
+  os tokens; guarde-os e peça quem é o usuário em `GET /auth/me`:
 
   ```ts
-  const { data: tokens } = await api.POST('/auth/entrar', { body: { email, password } });
+  const { data: tokens } = await api.POST('/auth/sign-in', { body: { email, password } });
   session.save(tokens);                                   // tokenType, accessToken, expiresIn, refreshToken
-  const { data: me } = await api.GET('/auth/eu');         // Schemas['Usuario']: role 'responsavel' | 'crianca'
+  const { data: me } = await api.GET('/auth/me');         // Schemas['User']: role 'guardian' | 'child'
   ```
 - Listas vêm como `{ items }`; paginadas, `{ items, nextCursor }` (passe `query: { cursor: nextCursor }`).
 - Datas: instantes em ISO UTC (`...Z`), dias como `YYYY-MM-DD` no fuso da família, horários como `HH:MM`.

@@ -1,5 +1,5 @@
-// Store do protótipo: substitui o backend (API NestJS) por estado local persistido.
-// As regras vêm do pacote @app/domain — a mesma lógica que as RPCs vão aplicar.
+// Prototype store: replaces the backend (NestJS API) with persisted local state.
+// The rules come from the @app/domain package — the same logic the RPCs will apply.
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import {
@@ -33,17 +33,17 @@ export interface AppState extends AppData {
   reset: () => void;
   setActiveChild: (childId: string | null) => void;
 
-  // Criança
+  // Child
   startTask: (occId: string) => void;
   toggleStep: (occId: string, stepId: string) => void;
-  finishTask: (occId: string, evidence?: string) => "concluida" | "enviada";
+  finishTask: (occId: string, evidence?: string) => "completed" | "submitted";
   chooseOption: (occId: string) => void;
   moveOrder: (occId: string, direction: -1 | 1) => void;
   requestHelp: (occId: string) => void;
   redeem: (experienceId: string, childId: string) => boolean;
   suggestExperience: (childId: string, title: string, icon: IconName) => void;
 
-  // Pais
+  // Parents
   approve: (occIds: string[]) => void;
   sendBack: (occId: string, note: string) => void;
   acknowledgeHelp: (helpId: string) => void;
@@ -68,8 +68,8 @@ function freshSeed() {
 }
 
 /**
- * Onde o estado é salvo depende da plataforma (localStorage na Web, SQLite/kv no celular).
- * Cada app chama `connectStorage` uma vez, na inicialização.
+ * Where the state is saved depends on the platform (localStorage on the Web, SQLite/kv on the phone).
+ * Each app calls `connectStorage` once, at startup.
  */
 let backing: StateStorage | null = null;
 const lazyStorage: StateStorage = {
@@ -97,15 +97,15 @@ export const useApp = create<AppState>()(
       };
       const creditPoints = (occId: string) => {
         const { o, t } = templateOf(occId);
-        if (hasEntryFor(get().points, occId)) return; // R4: nunca credita em dobro
+        if (hasEntryFor(get().points, occId)) return; // R4: never credits twice
         set((s) => ({
-          points: [...s.points, { id: uid("p"), childId: o.childId, amount: t.points, reason: "tarefa", refId: occId, createdBy: s.currentGuardianId, at: now() }],
+          points: [...s.points, { id: uid("p"), childId: o.childId, amount: t.points, reason: "task", refId: occId, createdBy: s.currentGuardianId, at: now() }],
         }));
       };
       const patchOcc = (occId: string, patch: Partial<AppData["occurrences"][number]>) =>
         set((s) => ({ occurrences: s.occurrences.map((o) => (o.id === occId ? { ...o, ...patch } : o)) }));
 
-      /** Gera ocorrências de hoje até domingo para um modelo novo/editado. */
+      /** Generates occurrences from today until Sunday for a new/edited template. */
       const materialize = (t: TaskTemplate) => {
         const today = new Date();
         const end = addDays(startOfWeek(today), 6);
@@ -115,7 +115,7 @@ export const useApp = create<AppState>()(
           if (!t.weekdays.includes(d.getDay() as never)) continue;
           for (const childId of t.childIds) {
             const exists = get().occurrences.some((o) => o.templateId === t.id && o.childId === childId && o.date === date);
-            if (!exists) fresh.push({ id: uid("o"), templateId: t.id, childId, date, status: "agendada" as const, completedSteps: [] });
+            if (!exists) fresh.push({ id: uid("o"), templateId: t.id, childId, date, status: "scheduled" as const, completedSteps: [] });
           }
         }
         set((s) => ({ occurrences: [...s.occurrences, ...fresh] }));
@@ -131,9 +131,9 @@ export const useApp = create<AppState>()(
 
         startTask: (occId) => {
           const { o } = templateOf(occId);
-          if (o.status === "agendada") patchOcc(occId, { status: nextStatus(o.status, "iniciar"), startedAt: now() });
-          if (o.status === "tentar_de_novo") patchOcc(occId, { status: nextStatus(o.status, "tentar_novamente"), completedSteps: [] });
-          if (o.status === "pausada") patchOcc(occId, { status: nextStatus(o.status, "retomar") });
+          if (o.status === "scheduled") patchOcc(occId, { status: nextStatus(o.status, "start"), startedAt: now() });
+          if (o.status === "try_again") patchOcc(occId, { status: nextStatus(o.status, "retry"), completedSteps: [] });
+          if (o.status === "paused") patchOcc(occId, { status: nextStatus(o.status, "resume") });
         },
         toggleStep: (occId, stepId) => {
           const { o } = templateOf(occId);
@@ -142,11 +142,11 @@ export const useApp = create<AppState>()(
         },
         finishTask: (occId, evidence) => {
           const { o, t } = templateOf(occId);
-          const from = o.status === "agendada" ? "em_andamento" : o.status === "pausada" ? "em_andamento" : o.status;
-          const to = nextStatus(from, "terminar", t.confirmationLevel) as "concluida" | "enviada";
+          const from = o.status === "scheduled" ? "in_progress" : o.status === "paused" ? "in_progress" : o.status;
+          const to = nextStatus(from, "finish", t.confirmationLevel) as "completed" | "submitted";
           patchOcc(occId, { status: to, submittedAt: now(), evidence, completedSteps: t.steps.map((s) => s.id) });
-          if (to === "concluida") creditPoints(occId);
-          else notify({ kind: "enviada", title: `${childName(o.childId)} enviou "${t.title}"`, body: "Toque para confirmar na fila.", childId: o.childId });
+          if (to === "completed") creditPoints(occId);
+          else notify({ kind: "submitted", title: `${childName(o.childId)} enviou "${t.title}"`, body: "Toque para confirmar na fila.", childId: o.childId });
           return to;
         },
         chooseOption: (occId) => {
@@ -157,7 +157,7 @@ export const useApp = create<AppState>()(
           });
           set((s) => ({
             occurrences: s.occurrences.map((x) =>
-              siblings.some((sb) => sb.id === x.id) ? { ...x, status: "nao_realizada" } : x.id === occId ? { ...x, order: x.order } : x,
+              siblings.some((sb) => sb.id === x.id) ? { ...x, status: "missed" } : x.id === occId ? { ...x, order: x.order } : x,
             ),
           }));
         },
@@ -179,7 +179,7 @@ export const useApp = create<AppState>()(
         requestHelp: (occId) => {
           const { o, t } = templateOf(occId);
           set((s) => ({ helpRequests: [...s.helpRequests, { id: uid("h"), occurrenceId: occId, childId: o.childId, at: now() }] }));
-          notify({ kind: "ajuda", title: `${childName(o.childId)} pediu ajuda`, body: `Em "${t.title}". Sem pressa: é só um aviso.`, childId: o.childId });
+          notify({ kind: "help", title: `${childName(o.childId)} pediu ajuda`, body: `Em "${t.title}". Sem pressa: é só um aviso.`, childId: o.childId });
         },
         redeem: (experienceId, childId) => {
           const s = get();
@@ -187,23 +187,23 @@ export const useApp = create<AppState>()(
           if (!canRedeem(balance(s.points, childId), exp.cost)) return false; // R2
           const rid = uid("r");
           set((st) => ({
-            redemptions: [...st.redemptions, { id: rid, experienceId, childId, status: "combinar", at: now() }],
-            points: [...st.points, { id: uid("p"), childId, amount: -exp.cost, reason: "troca", refId: rid, createdBy: childId, at: now() }],
+            redemptions: [...st.redemptions, { id: rid, experienceId, childId, status: "pending", at: now() }],
+            points: [...st.points, { id: uid("p"), childId, amount: -exp.cost, reason: "redemption", refId: rid, createdBy: childId, at: now() }],
           }));
-          notify({ kind: "troca", title: `${childName(childId)} trocou pontos`, body: `${exp.title} · combinar um dia.`, childId });
+          notify({ kind: "redemption", title: `${childName(childId)} trocou pontos`, body: `${exp.title} · combinar um dia.`, childId });
           return true;
         },
         suggestExperience: (childId, title, icon) => {
-          set((s) => ({ experiences: [...s.experiences, { id: uid("e"), familyId: s.family.id, title, icon, cost: 0, status: "sugerida", suggestedByChildId: childId }] }));
-          notify({ kind: "troca", title: `${childName(childId)} sugeriu uma experiência`, body: `"${title}". Defina um valor em pontos para liberar.`, childId });
+          set((s) => ({ experiences: [...s.experiences, { id: uid("e"), familyId: s.family.id, title, icon, cost: 0, status: "suggested", suggestedByChildId: childId }] }));
+          notify({ kind: "redemption", title: `${childName(childId)} sugeriu uma experiência`, body: `"${title}". Defina um valor em pontos para liberar.`, childId });
         },
 
         approve: (occIds) => {
           const s = get();
-          const valid = occIds.filter((id) => s.occurrences.find((o) => o.id === id)?.status === "enviada");
+          const valid = occIds.filter((id) => s.occurrences.find((o) => o.id === id)?.status === "submitted");
           set((st) => ({
-            occurrences: st.occurrences.map((o) => (valid.includes(o.id) ? { ...o, status: nextStatus(o.status, "aprovar") } : o)),
-            approvals: [...st.approvals, ...valid.map((occurrenceId) => ({ id: uid("a"), occurrenceId, guardianId: st.currentGuardianId, decision: "aprovada" as const, at: now() }))],
+            occurrences: st.occurrences.map((o) => (valid.includes(o.id) ? { ...o, status: nextStatus(o.status, "approve") } : o)),
+            approvals: [...st.approvals, ...valid.map((occurrenceId) => ({ id: uid("a"), occurrenceId, guardianId: st.currentGuardianId, decision: "approved" as const, at: now() }))],
           }));
           valid.forEach(creditPoints);
           if (valid.length > 1) audit(`Aprovou ${valid.length} tarefas em lote`);
@@ -211,8 +211,8 @@ export const useApp = create<AppState>()(
         },
         sendBack: (occId, note) => {
           const { o, t } = templateOf(occId);
-          patchOcc(occId, { status: nextStatus(o.status, "devolver"), note });
-          set((s) => ({ approvals: [...s.approvals, { id: uid("a"), occurrenceId: occId, guardianId: s.currentGuardianId, decision: "tentar_de_novo", note, at: now() }] }));
+          patchOcc(occId, { status: nextStatus(o.status, "send_back"), note });
+          set((s) => ({ approvals: [...s.approvals, { id: uid("a"), occurrenceId: occId, guardianId: s.currentGuardianId, decision: "try_again", note, at: now() }] }));
           audit(`Pediu para tentar de novo "${t.title}" (${childName(o.childId)})`);
         },
         acknowledgeHelp: (helpId) =>
@@ -244,7 +244,7 @@ export const useApp = create<AppState>()(
         },
         deleteExperience: (experienceId) => set((s) => ({ experiences: s.experiences.filter((e) => e.id !== experienceId) })),
         fulfillRedemption: (redemptionId) =>
-          set((s) => ({ redemptions: s.redemptions.map((r) => (r.id === redemptionId ? { ...r, status: "realizada" } : r)) })),
+          set((s) => ({ redemptions: s.redemptions.map((r) => (r.id === redemptionId ? { ...r, status: "fulfilled" } : r)) })),
         addChild: (c) => {
           const s = get();
           const childId = uid("c");
@@ -256,9 +256,9 @@ export const useApp = create<AppState>()(
           audit(`Cadastrou ${c.name}`);
         },
         inviteGuardian: (name, email) => {
-          set((s) => ({ guardians: [...s.guardians, { id: uid("g"), familyId: s.family.id, name, email, avatar: name.trim().charAt(0).toUpperCase(), status: "convidado" }] }));
+          set((s) => ({ guardians: [...s.guardians, { id: uid("g"), familyId: s.family.id, name, email, avatar: name.trim().charAt(0).toUpperCase(), status: "invited" }] }));
           audit(`Convidou ${name} como responsável`);
-          notify({ kind: "convite", title: "Convite enviado", body: `${name} vai receber um e-mail em ${email}.` });
+          notify({ kind: "invite", title: "Convite enviado", body: `${name} vai receber um e-mail em ${email}.` });
         },
         pairDevice: (childId) => {
           const code = String(Math.floor(100000 + Math.random() * 900000));
@@ -273,12 +273,12 @@ export const useApp = create<AppState>()(
           const today = new Date();
           const s = get();
           const candidates: SchoolEvent[] = [
-            { id: uid("se"), childId: s.children[0].id, kind: "entrega", title: "Trabalho de Português", subject: "Leitura de fábulas", date: isoDate(addDays(today, 3)), time: "07:30", source: "fiap" },
-            { id: uid("se"), childId: s.children[1]?.id ?? s.children[0].id, kind: "prova", title: "Prova de Geografia", subject: "Relevo brasileiro", date: isoDate(addDays(today, 5)), time: "08:00", source: "fiap" },
+            { id: uid("se"), childId: s.children[0].id, kind: "assignment", title: "Trabalho de Português", subject: "Leitura de fábulas", date: isoDate(addDays(today, 3)), time: "07:30", source: "fiap" },
+            { id: uid("se"), childId: s.children[1]?.id ?? s.children[0].id, kind: "exam", title: "Prova de Geografia", subject: "Relevo brasileiro", date: isoDate(addDays(today, 5)), time: "08:00", source: "fiap" },
           ];
           const incoming = candidates.filter((e) => !s.schoolEvents.some((x) => x.title === e.title && x.childId === e.childId));
           set({ schoolEvents: [...s.schoolEvents, ...incoming] });
-          incoming.forEach((e) => notify({ kind: "escola", title: `Nova ${e.kind} na agenda`, body: `${childName(e.childId)} · ${e.title}`, childId: e.childId }));
+          incoming.forEach((e) => notify({ kind: "school", title: `Nova ${e.kind} na agenda`, body: `${childName(e.childId)} · ${e.title}`, childId: e.childId }));
           return incoming.length;
         },
         createStudyPlan: (eventId) => {
@@ -287,14 +287,14 @@ export const useApp = create<AppState>()(
           get().upsertTemplate({
             title: `Estudar: ${ev.title}`,
             icon: "Brain",
-            category: "estudo",
+            category: "study",
             steps: [
               { id: "s1", label: "Ler o resumo da matéria" },
               { id: "s2", label: "Fazer 5 exercícios" },
               { id: "s3", label: "Explicar para alguém em voz alta" },
             ],
             weekdays: [0, 1, 2, 3, 4, 5, 6],
-            period: "tarde",
+            period: "afternoon",
             time: "17:30",
             estimatedMinutes: 20,
             confirmationLevel: "auto",
@@ -310,11 +310,11 @@ export const useApp = create<AppState>()(
       };
     },
     {
-      name: "autonominhos-prototipo-v3",
+      name: "autonominhos-prototype-v4",
       storage: createJSONStorage(() => lazyStorage),
       skipHydration: true,
       version: 1,
-      // Dados de exemplo são relativos a "hoje": num novo dia, recomeça a demo.
+      // Sample data is relative to "today": on a new day, the demo starts over.
       merge: (persisted, current) => {
         const p = persisted as Partial<AppState> | undefined;
         if (!p || p.seedDate !== isoDate(new Date())) return current;

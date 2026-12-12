@@ -1,32 +1,32 @@
 import type { IconName } from "./icons";
 
-// Entidades e objetos de valor do domínio. TypeScript puro: sem React, sem I/O.
+// Domain entities and value objects. Pure TypeScript: no React, no I/O.
 
 export type ID = string;
 
-export type Period = "manha" | "tarde" | "noite";
+export type Period = "morning" | "afternoon" | "evening";
 
-/** Como a conclusão de uma tarefa é confirmada (P03). */
-export type ConfirmationLevel = "auto" | "foto" | "responsavel";
+/** How a task's completion is confirmed (P03). */
+export type ConfirmationLevel = "auto" | "photo" | "guardian";
 
 export type TaskStatus =
-  | "agendada"
-  | "em_andamento"
-  | "pausada"
-  | "enviada"
-  | "tentar_de_novo"
-  | "concluida"
-  | "nao_realizada";
+  | "scheduled"
+  | "in_progress"
+  | "paused"
+  | "submitted"
+  | "try_again"
+  | "completed"
+  | "missed";
 
 export type Category =
-  | "autocuidado"
-  | "estudo"
-  | "casa"
-  | "organizacao"
-  | "saude"
-  | "familia";
+  | "self_care"
+  | "study"
+  | "home"
+  | "organization"
+  | "health"
+  | "family";
 
-export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = domingo
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = Sunday
 
 export interface Family {
   id: ID;
@@ -38,9 +38,9 @@ export interface Guardian {
   familyId: ID;
   name: string;
   email: string;
-  /** Inicial exibida no avatar (responsáveis não usam ícone). */
+  /** Initial shown on the avatar (guardians do not use an icon). */
   avatar: string;
-  status: "ativo" | "convidado";
+  status: "active" | "invited";
 }
 
 export interface Child {
@@ -48,9 +48,9 @@ export interface Child {
   familyId: ID;
   name: string;
   birthYear: number;
-  grade: string; // série escolar
+  grade: string; // school grade
   avatar: IconName;
-  color: string; // cor de identificação (sempre acompanhada de nome + avatar)
+  color: string; // identification color (always accompanied by name + avatar)
   pairedDevice?: string;
 }
 
@@ -74,7 +74,7 @@ export interface TaskTemplate {
   icon: IconName;
   category: Category;
   steps: Step[];
-  /** Dias da semana em que a tarefa acontece (recorrência simplificada). */
+  /** Days of the week when the task happens (simplified recurrence). */
   weekdays: Weekday[];
   period: Period;
   time: string; // "07:30"
@@ -83,14 +83,14 @@ export interface TaskTemplate {
   points: number;
   skillId: ID;
   childIds: ID[];
-  /** Tarefas com o mesmo grupo formam um "Eu escolho": a criança faz 1 delas. */
+  /** Tasks with the same group form an "Eu escolho": the child does 1 of them. */
   choiceGroupId?: ID;
   archived?: boolean;
 }
 
 export interface ChoiceGroup {
   id: ID;
-  title: string; // "Escolha sua atividade da tarde"
+  title: string; // "Escolha sua atividade da tarde" (choose your afternoon activity)
 }
 
 export interface TaskOccurrence {
@@ -102,9 +102,9 @@ export interface TaskOccurrence {
   completedSteps: ID[];
   startedAt?: string;
   submittedAt?: string;
-  evidence?: string; // foto (no protótipo, um rótulo)
-  note?: string; // recado do responsável ao devolver
-  /** Ordem escolhida pela criança dentro do período (Eu escolho a ordem). */
+  evidence?: string; // photo (in the prototype, a label)
+  note?: string; // guardian's note when sending it back
+  /** Order chosen by the child within the period (Eu escolho a ordem). */
   order?: number;
 }
 
@@ -112,7 +112,7 @@ export interface Approval {
   id: ID;
   occurrenceId: ID;
   guardianId: ID;
-  decision: "aprovada" | "tentar_de_novo";
+  decision: "approved" | "try_again";
   note?: string;
   at: string;
 }
@@ -120,9 +120,9 @@ export interface Approval {
 export interface PointEntry {
   id: ID;
   childId: ID;
-  amount: number; // + ganho, - troca
-  reason: "tarefa" | "troca" | "bonus";
-  refId: ID; // ocorrência ou troca: único → nunca credita em dobro
+  amount: number; // + earned, - redeemed
+  reason: "task" | "redemption" | "bonus";
+  refId: ID; // occurrence or redemption: unique → never credits twice
   createdBy: ID;
   at: string;
 }
@@ -135,14 +135,14 @@ export interface Experience {
   cost: number;
   description?: string;
   suggestedByChildId?: ID;
-  status: "ativa" | "sugerida";
+  status: "active" | "suggested";
 }
 
 export interface Redemption {
   id: ID;
   experienceId: ID;
   childId: ID;
-  status: "combinar" | "realizada";
+  status: "pending" | "fulfilled";
   at: string;
 }
 
@@ -154,7 +154,7 @@ export interface HelpRequest {
   acknowledgedBy?: ID;
 }
 
-export type SchoolEventKind = "prova" | "entrega" | "evento";
+export type SchoolEventKind = "exam" | "assignment" | "event";
 
 export interface SchoolEvent {
   id: ID;
@@ -168,13 +168,13 @@ export interface SchoolEvent {
 }
 
 export type NotificationKind =
-  | "ajuda"
-  | "enviada"
-  | "troca"
-  | "escola"
-  | "conquista"
-  | "resumo"
-  | "convite";
+  | "help"
+  | "submitted"
+  | "redemption"
+  | "school"
+  | "achievement"
+  | "summary"
+  | "invite";
 
 export interface AppNotification {
   id: ID;
@@ -193,30 +193,30 @@ export interface AuditEntry {
   at: string;
 }
 
-// ---------- Preferências (A01–A05) ----------
+// ---------- Preferences (A01–A05) ----------
 
 export type FontLevel = 1 | 2 | 3 | 4;
-export type ReadingFont = "padrao" | "atkinson" | "lexend" | "opendyslexic";
+export type ReadingFont = "standard" | "atkinson" | "lexend" | "opendyslexic";
 
 export interface Preferences {
   fontLevel: FontLevel;
-  theme: "claro" | "escuro";
-  contrast: "padrao" | "alto";
+  theme: "light" | "dark";
+  contrast: "standard" | "high";
   readingFont: ReadingFont;
-  /** Espaçamento extra de leitura: o que a evidência mostra que ajuda (ver docs/03). */
+  /** Extra reading spacing: what the evidence shows helps (see docs/03). */
   extraSpacing: boolean;
-  complexity: "simples" | "padrao";
+  complexity: "simple" | "standard";
   reducedMotion: boolean;
   sounds: boolean;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
   fontLevel: 2,
-  theme: "claro",
-  contrast: "padrao",
-  readingFont: "padrao",
+  theme: "light",
+  contrast: "standard",
+  readingFont: "standard",
   extraSpacing: false,
-  complexity: "padrao",
+  complexity: "standard",
   reducedMotion: false,
   sounds: true,
 };

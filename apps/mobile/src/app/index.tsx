@@ -7,7 +7,7 @@ import { Icon, IconTile } from "@/components/icon";
 import { Card, Eyebrow, Screen, Txt, styles } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
 
-/** "Quem vai usar?" — o aparelho é pareado pelos pais; a criança entra sem senha (ADR-0005). */
+/** "Quem vai usar?" (who is using it?) — the device is paired by the parents; the child enters without a password (ADR-0005). */
 export default function Profiles() {
   const t = useTheme();
   const children = useApp((s) => s.children);
@@ -15,7 +15,7 @@ export default function Profiles() {
   const setActive = useApp((s) => s.setActiveChild);
   const reset = useApp((s) => s.reset);
 
-  if (activeChildId) return <Redirect href="/crianca" />;
+  if (activeChildId) return <Redirect href="/child" />;
 
   return (
     <Screen>

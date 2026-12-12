@@ -32,7 +32,7 @@ export default function LoginPage() {
             className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              router.push("/pais");
+              router.push("/parents");
             }}
           >
             <div className="grid gap-1.5">
@@ -46,7 +46,7 @@ export default function LoginPage() {
             <Button type="submit" size="lg">Entrar</Button>
             <p className="text-center text-sm text-muted-foreground">
               Primeiro acesso?{" "}
-              <Link href="/cadastro" className="font-semibold text-primary underline-offset-4 hover:underline">
+              <Link href="/sign-up" className="font-semibold text-primary underline-offset-4 hover:underline">
                 Criar a conta da família
               </Link>
             </p>

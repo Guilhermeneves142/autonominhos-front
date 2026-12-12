@@ -1,5 +1,5 @@
-// Ícones do domínio (nomes do Lucide) → componentes do lucide-react-native.
-// Mesmo mapa da Web (apps/web/src/components/app/icon.tsx).
+// Domain icons (Lucide names) → lucide-react-native components.
+// Same map as the Web (apps/web/src/components/app/icon.tsx).
 import {
   Apple, Backpack, Bath, BedDouble, Bike, Bird, BookOpen, Brain, CakeSlice, CalendarDays, Carrot, Cat, ChefHat,
   Clapperboard, Compass, CookingPot, Croissant, Dices, Dog, Fish, Flower2, Footprints, Gamepad2, Guitar, Heart, House,
@@ -20,7 +20,7 @@ export const ICONS: Record<IconName, LucideIcon> = {
   Telescope, Tent, ToyBrick, TreeDeciduous, Turtle, Utensils, WashingMachine, Waves,
 };
 
-/** Ícone decorativo: o texto ao lado é que carrega o significado (leitor de tela ignora). */
+/** Decorative icon: the text next to it carries the meaning (screen reader ignores it). */
 export function Icon({ icon: Cmp, size = 22, color, strokeWidth = 2.2, fill }: { icon: LucideIcon; size?: number; color?: string; strokeWidth?: number; fill?: string }) {
   const t = useTheme();
   return (
@@ -41,7 +41,7 @@ export function toneColor(c: ThemePalette, tone: Tone) {
 }
 
 const TONES: Tone[] = ["green", "blue", "orange", "yellow", "lilac"];
-/** Cor estável por nome (sempre acompanhada de ícone + texto, nunca sozinha). */
+/** Stable color by name (always accompanied by icon + text, never alone). */
 export function toneFor(key: string): Tone {
   let h = 0;
   for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -50,7 +50,7 @@ export function toneFor(key: string): Tone {
 
 const TILE = { sm: { box: 40, icon: 20, r: 12, shadow: 0 }, md: { box: 52, icon: 26, r: 16, shadow: 0 }, lg: { box: 68, icon: 34, r: 20, shadow: 3 }, xl: { box: 112, icon: 56, r: 30, shadow: 4 } };
 
-/** Ícone dentro de um "azulejo" com contorno em tinta — a peça visual básica do app. */
+/** Icon inside an outlined "tile" with an ink outline — the app's basic visual piece. */
 export function IconTile({ name, icon, tone, size = "md", round = false, style }: { name?: IconName; icon?: LucideIcon; tone?: Tone; size?: keyof typeof TILE; round?: boolean; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   const d = TILE[size];

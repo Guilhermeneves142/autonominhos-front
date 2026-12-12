@@ -65,7 +65,7 @@ classDiagram
   class Approval {
     approvedBy (guardianId)
     approvedAt
-    decision (aprovada|tentar_de_novo)
+    decision (approved|try_again)
     note?
   }
   class PointEntry {
@@ -81,25 +81,25 @@ classDiagram
 
 ```mermaid
 stateDiagram-v2
-  [*] --> agendada
-  agendada --> em_andamento: criança inicia (Tarefa guiada)
-  em_andamento --> pausada: pausa / pede ajuda
-  pausada --> em_andamento: retoma
-  em_andamento --> concluida: confirmação = auto
-  em_andamento --> enviada: confirmação = foto | responsável
-  enviada --> concluida: responsável aprova (1 toque ou lote)
-  enviada --> tentar_de_novo: responsável devolve com recado
-  tentar_de_novo --> em_andamento: criança tenta de novo
-  agendada --> nao_realizada: o dia acabou
-  concluida --> [*]
-  nao_realizada --> [*]
+  [*] --> scheduled
+  scheduled --> in_progress: criança inicia (Tarefa guiada)
+  in_progress --> paused: pausa / pede ajuda
+  paused --> in_progress: retoma
+  in_progress --> completed: confirmação = auto
+  in_progress --> submitted: confirmação = foto | responsável
+  submitted --> completed: responsável aprova (1 toque ou lote)
+  submitted --> try_again: responsável devolve com recado
+  try_again --> in_progress: criança tenta de novo
+  scheduled --> missed: o dia acabou
+  completed --> [*]
+  missed --> [*]
 ```
 
 **Regras não punitivas:**
-- `tentar_de_novo` **não tira pontos** e leva um recado de encorajamento.
-- `nao_realizada` **não gera nenhum lançamento** no extrato e não quebra sequência (não existe sequência).
-- Pedir ajuda (`pausada`) não altera os pontos.
-- Os pontos só entram no extrato ao chegar em `concluida`.
+- `try_again` **não tira pontos** e leva um recado de encorajamento.
+- `missed` **não gera nenhum lançamento** no extrato e não quebra sequência (não existe sequência).
+- Pedir ajuda (`paused`) não altera os pontos.
+- Os pontos só entram no extrato ao chegar em `completed`.
 
 ## Regras de negócio (invariantes)
 
@@ -169,5 +169,5 @@ saldo da criança = sum(point_entries.amount)  (nunca gravado)
 
 - Sem RLS ([ADR-0018](adr/0018-backend-nestjs-postgresql.md)): toda consulta da API filtra por `family_id` **no `where`**,
   e as tabelas da criança têm FK composta `(child_id, family_id) → children(id, family_id)`, então o banco recusa misturar famílias.
-- Ocorrências nascem **sob demanda** ao ler a agenda; `agendada` de dia que já acabou vira `nao_realizada` (sem tirar pontos).
+- Ocorrências nascem **sob demanda** ao ler a agenda; `scheduled` de dia que já acabou vira `missed` (sem tirar pontos).
 - Aprovar, devolver, trocar e pedir ajuda são transações na API (o que a primeira versão chamava de RPC).

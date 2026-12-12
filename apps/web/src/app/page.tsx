@@ -60,7 +60,7 @@ export default function Home() {
         </Link>
 
         <Link
-          href="/perfis"
+          href="/profiles"
           className="group flex flex-col rounded-3xl border-2 border-ink bg-card p-7 shadow-[6px_6px_0_0_var(--ink-shadow)] transition-all outline-none hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[8px_8px_0_0_var(--ink-shadow)] focus-visible:ring-4 focus-visible:ring-ring/40"
         >
           <span aria-hidden className="inline-flex size-14 items-center justify-center rounded-2xl border-2 border-ink bg-pool-soft">

@@ -24,7 +24,7 @@ function Navigator() {
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
-  // Se uma fonte falhar, o app segue com a fonte do sistema (fontsError).
+  // If a font fails, the app keeps going with the system font (fontsError).
   const [fontsLoaded, fontsError] = useFonts({ BricolageGrotesque_800ExtraBold, InstrumentSans_400Regular, InstrumentSans_700Bold, JetBrainsMono_700Bold });
   const fontsDone = fontsLoaded || !!fontsError;
 

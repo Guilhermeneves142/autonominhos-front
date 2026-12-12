@@ -34,26 +34,26 @@ export function GuardianAvatar({ guardian, className }: { guardian: Pick<Guardia
 }
 
 const STATUS_STYLE: Record<TaskStatus, string> = {
-  agendada: "bg-card text-foreground",
-  em_andamento: "bg-pool-soft text-ink",
-  pausada: "bg-highlight-soft text-ink",
-  enviada: "bg-highlight-soft text-ink",
-  tentar_de_novo: "bg-orange-soft text-ink",
-  concluida: "bg-leaf-soft text-ink",
-  nao_realizada: "bg-muted text-muted-foreground",
+  scheduled: "bg-card text-foreground",
+  in_progress: "bg-pool-soft text-ink",
+  paused: "bg-highlight-soft text-ink",
+  submitted: "bg-highlight-soft text-ink",
+  try_again: "bg-orange-soft text-ink",
+  completed: "bg-leaf-soft text-ink",
+  missed: "bg-muted text-muted-foreground",
 };
 
 const STATUS_ICON: Record<TaskStatus, LucideIcon> = {
-  agendada: Circle,
-  em_andamento: Play,
-  pausada: Pause,
-  enviada: Hourglass,
-  tentar_de_novo: RotateCcw,
-  concluida: Check,
-  nao_realizada: Minus,
+  scheduled: Circle,
+  in_progress: Play,
+  paused: Pause,
+  submitted: Hourglass,
+  try_again: RotateCcw,
+  completed: Check,
+  missed: Minus,
 };
 
-/** Status nunca só por cor: ícone + texto (WCAG 1.4.1). */
+/** Status never by color alone: icon + text (WCAG 1.4.1). */
 export function StatusBadge({ status, className }: { status: TaskStatus; className?: string }) {
   const Icon = STATUS_ICON[status];
   return (
@@ -112,7 +112,7 @@ export function IconPicker({ value, onChange, label = "Ícone", choices = TASK_I
   );
 }
 
-/** Filtro por filho (Todos + cada criança), usado no painel, tarefas e agenda. */
+/** Filter by child (All + each child), used on the dashboard, tasks and agenda. */
 export function ChildFilter({
   value,
   onChange,

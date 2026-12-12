@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { contrastDark, contrastLight, dark, light, paletteFor, toCss } from "./index";
 
-/** Luminância relativa (WCAG 2.x). */
+/** Relative luminance (WCAG 2.x). */
 function lum(hex: string) {
   const n = hex.replace("#", "");
   const [r, g, b] = [0, 2, 4].map((i) => {
@@ -18,12 +18,12 @@ const ratio = (a: string, b: string) => {
 };
 
 describe("tokens", () => {
-  it("o CSS da Web está em dia com os tokens", () => {
+  it("the Web CSS is up to date with the tokens", () => {
     const css = readFileSync(fileURLToPath(new URL("../../../apps/web/src/app/tokens.css", import.meta.url)), "utf8");
     expect(css.replace(/\r\n/g, "\n")).toBe(toCss());
   });
 
-  it("claro e escuro têm as mesmas chaves", () => {
+  it("light and dark have the same keys", () => {
     expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
   });
 
@@ -35,8 +35,8 @@ describe("tokens", () => {
     ["contorno no papel (não-texto)", "ink", "background", 3],
   ];
   for (const scheme of [
-    { name: "claro", p: paletteFor({ dark: false, highContrast: false }) },
-    { name: "escuro", p: paletteFor({ dark: true, highContrast: false }) },
+    { name: "light", p: paletteFor({ dark: false, highContrast: false }) },
+    { name: "dark", p: paletteFor({ dark: true, highContrast: false }) },
   ]) {
     for (const [label, fg, bg, min] of pairs) {
       it(`${scheme.name}: ${label} ≥ ${min}:1`, () => {
@@ -45,7 +45,7 @@ describe("tokens", () => {
     }
   }
 
-  it("alto contraste chega a 7:1 no texto secundário", () => {
+  it("high contrast reaches 7:1 on secondary text", () => {
     for (const p of [{ ...light, ...contrastLight }, { ...dark, ...contrastDark }]) {
       expect(ratio(p.mutedForeground, p.card)).toBeGreaterThanOrEqual(7);
       expect(ratio(p.foreground, p.background)).toBeGreaterThanOrEqual(7);

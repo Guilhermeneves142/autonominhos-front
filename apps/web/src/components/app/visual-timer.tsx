@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
- * Temporizador visual (C02/C04): um disco que "esvazia" — a criança vê quanto
- * falta sem precisar ler números. Nunca encerra a tarefa sozinho (WCAG 2.2.1, R8):
- * pode pausar e ganhar mais tempo.
+ * Visual timer (C02/C04): a disc that "empties" — the child sees how much
+ * is left without having to read numbers. It never ends the task by itself (WCAG 2.2.1, R8):
+ * it can pause and earn more time.
  */
 export function VisualTimer({
   minutes,
@@ -21,7 +21,7 @@ export function VisualTimer({
   minutes: number;
   size?: number;
   autoStart?: boolean;
-  /** false = só mostra o tempo previsto (antes de começar a tarefa). */
+  /** false = only shows the expected time (before starting the task). */
   controls?: boolean;
   className?: string;
   onFinish?: () => void;

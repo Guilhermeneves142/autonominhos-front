@@ -1,4 +1,4 @@
-// Gera as variáveis CSS da Web a partir dos tokens. Rode: pnpm --filter @app/tokens build:css
+// Generates the Web's CSS variables from the tokens. Run: pnpm --filter @app/tokens build:css
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { toCss } from "../src/index.ts";

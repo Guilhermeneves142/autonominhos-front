@@ -11,8 +11,8 @@ export interface Option<T extends string | number> {
 }
 
 /**
- * Grupo de escolha com alvos grandes (T10). Semântica de radiogroup,
- * navegável por teclado (setas), estado visível além da cor (borda + ícone de check).
+ * Choice group with large targets (T10). Radiogroup semantics,
+ * keyboard navigable (arrows), state visible beyond color (border + check icon).
  */
 export function OptionCards<T extends string | number>({
   label,

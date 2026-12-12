@@ -2,7 +2,7 @@ import { Modal, View } from "react-native";
 import { Txt } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
 
-/** Diálogo simples e acessível (Modal nativo; Voltar do Android fecha). */
+/** Simple, accessible dialog (native Modal; Android Back closes it). */
 export function Sheet({ visible, onClose, title, description, children }: { visible: boolean; onClose: () => void; title: string; description?: string; children: React.ReactNode }) {
   const t = useTheme();
   return (

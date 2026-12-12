@@ -1,7 +1,7 @@
 import { Sprout } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Marca do protótipo: broto (autonomia que cresce) num azulejo amarelo. */
+/** The prototype's mark: a sprout (growing autonomy) on a yellow tile. */
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
   return (
     <span className={cn("inline-flex items-center gap-2 font-display text-xl font-extrabold tracking-tight text-ink", className)}>

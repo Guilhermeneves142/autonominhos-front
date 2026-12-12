@@ -1,7 +1,7 @@
 "use client";
 
-// Ícones do domínio (nomes do Lucide) → componentes do lucide-react.
-// O app mobile tem o mesmo mapa com lucide-react-native.
+// Domain icons (Lucide names) → lucide-react components.
+// The mobile app has the same map with lucide-react-native.
 import {
   Apple, Backpack, Bath, BedDouble, Bike, Bird, BookOpen, Brain, CakeSlice, CalendarDays, Carrot, Cat, ChefHat,
   Clapperboard, Compass, CookingPot, Croissant, Dices, Dog, Fish, Flower2, Footprints, Gamepad2, Guitar, Heart, House,
@@ -38,14 +38,14 @@ export const TONE_BG: Record<Tone, string> = {
 };
 
 const TONES: Tone[] = ["green", "blue", "orange", "yellow", "lilac"];
-/** Cor estável por nome (sempre acompanhada de ícone + texto, nunca sozinha). */
+/** Stable color by name (always accompanied by icon + text, never alone). */
 export function toneFor(key: string): Tone {
   let h = 0;
   for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return TONES[h % TONES.length];
 }
 
-/** Ícone dentro de um "azulejo" com contorno em tinta — a peça visual básica do app. */
+/** Icon inside an outlined "tile" with an ink outline — the app's basic visual piece. */
 export function IconTile({
   name,
   tone,

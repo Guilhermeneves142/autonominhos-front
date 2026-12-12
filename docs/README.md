@@ -43,4 +43,4 @@ arquitetura tem uma ADR, e cada requisito do briefing aponta para a decisão que
 17. **Backend em NestJS + PostgreSQL** no `autonominhos-back`, contrato por OpenAPI ([ADR-0018](adr/0018-backend-nestjs-postgresql.md))
 18. **Convenções da API** (rotas, erro único, paginação, datas, idempotência) e tipos gerados em `@app/api` ([ADR-0019](adr/0019-convencoes-da-api.md))
 19. **Modelo de dados:** família em toda tabela, fuso da família, ocorrências sob demanda ([ADR-0020](adr/0020-modelo-de-dados.md))
-20. **Login devolve só tokens** (JWT com o id e o papel); dados do usuário em `GET /auth/eu` ([ADR-0021](adr/0021-login-tokens-e-user-info.md))
+20. **Login devolve só tokens** (JWT com o id e o papel); dados do usuário em `GET /auth/me` ([ADR-0021](adr/0021-login-tokens-e-user-info.md))
