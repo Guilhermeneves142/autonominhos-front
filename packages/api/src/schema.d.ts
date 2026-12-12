@@ -134,6 +134,24 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/children/{childId}/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A child's accessibility preferences (the child reads their own) */
+        get: operations["PreferencesController_getForChild"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes a child's accessibility preferences */
+        patch: operations["PreferencesController_updateForChild"];
+        trace?: never;
+    };
     "/children/{id}": {
         parameters: {
             query?: never;
@@ -222,6 +240,24 @@ export type paths = {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in guardian's own accessibility preferences */
+        get: operations["PreferencesController_getForGuardian"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes the signed-in guardian's own preferences */
+        patch: operations["PreferencesController_updateForGuardian"];
         trace?: never;
     };
     "/occurrences/{id}": {
@@ -535,6 +571,20 @@ export type components = {
             time: string;
             title: string;
         };
+        Preferences: {
+            /** @enum {string} */
+            complexity: "simple" | "standard";
+            /** @enum {string} */
+            contrast: "standard" | "high";
+            extraSpacing: boolean;
+            fontLevel: number;
+            /** @enum {string} */
+            readingFont: "standard" | "atkinson" | "lexend" | "opendyslexic";
+            reducedMotion: boolean;
+            sounds: boolean;
+            /** @enum {string} */
+            theme: "light" | "dark";
+        };
         RefreshToken: {
             refreshToken: string;
         };
@@ -605,6 +655,20 @@ export type components = {
         UpdateOccurrence: {
             completedSteps?: string[];
             order?: number;
+        };
+        UpdatePreferences: {
+            /** @enum {string} */
+            complexity?: "simple" | "standard";
+            /** @enum {string} */
+            contrast?: "standard" | "high";
+            extraSpacing?: boolean;
+            fontLevel?: number;
+            /** @enum {string} */
+            readingFont?: "standard" | "atkinson" | "lexend" | "opendyslexic";
+            reducedMotion?: boolean;
+            sounds?: boolean;
+            /** @enum {string} */
+            theme?: "light" | "dark";
         };
         UpdateTask: {
             /** @enum {string} */
@@ -940,6 +1004,108 @@ export interface operations {
             };
             /** @description The user's role does not allow this route */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Does not exist, or belongs to another family */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    PreferencesController_getForChild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                childId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Does not exist, or belongs to another family */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    PreferencesController_updateForChild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                childId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePreferences"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1365,6 +1531,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    PreferencesController_getForGuardian: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    PreferencesController_updateForGuardian: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePreferences"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
