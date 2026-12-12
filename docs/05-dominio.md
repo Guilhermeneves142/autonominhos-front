@@ -45,7 +45,7 @@ classDiagram
     icon
     category
     steps[]
-    recurrence (RRULE)
+    weekdays[] (0 = domingo), sem RRULE (ADR-0020)
     period (manha|tarde|noite)
     time
     estimatedMinutes
@@ -128,40 +128,46 @@ stateDiagram-v2
 | `SkillLevelReached` | Conquista em "Meu progresso", sugestão de autonomia aos pais |
 | `SchoolEventUpcoming` | Entra no resumo diário (P08) e na linha do tempo |
 
-## Esquema do banco (primeira versão)
+## Esquema do banco
+
+Fonte da verdade: `prisma/schema.prisma` no `autonominhos-back`. Decisões em [ADR-0020](adr/0020-modelo-de-dados.md);
+convenções da API em [ADR-0019](adr/0019-convencoes-da-api.md). Toda linha tem `created_at`; as que mudam, `updated_at`.
 
 ```
-families(id, name, created_at)
-guardians(id = auth.users.id, family_id, display_name, pin_hash)
-family_invites(id, family_id, email, token, invited_by, accepted_at)
-children(id, family_id, name, avatar_url, birth_year, school_grade)
-child_preferences(child_id, font_level 1–4, contrast, theme, reading_font,
-                  letter_spacing, complexity, reduced_motion, sounds_on, age_theme)
-guardian_preferences(guardian_id, ...mesmos campos)
-device_pairings(id, child_id, code_hash, expires_at, paired_at, revoked_at)
-skills(id, family_id null=padrão, name, icon)
-task_templates(id, family_id, title, icon, category, steps jsonb, rrule,
-               period, time, estimated_minutes, confirmation_level, points,
-               skill_id, choice_group_id, assigned_child_ids uuid[], archived_at)
-task_occurrences(id, template_id, child_id, date, status, chosen_order,
-                 evidence_path, started_at, submitted_at, updated_at)
-approvals(id, occurrence_id, guardian_id, decision, note, created_at)
-point_entries(id, child_id, amount, reason, ref_id unique, created_by, created_at)
-experiences(id, family_id, title, icon, cost, suggested_by_child_id, active)
-redemptions(id, experience_id, child_id, status, created_at, fulfilled_at)
-help_requests(id, occurrence_id, child_id, created_at, acknowledged_by, acknowledged_at)
-school_events(id, child_id, source (manual|fiap), kind (prova|entrega|evento),
-              title, subject, due_at, external_id)
-notifications(id, family_id, recipient_guardian_id, kind, payload, read_at)
+families(id, name, timezone IANA = 'America/Sao_Paulo')
+guardians(id, family_id, email unique, password_hash, pin_hash, display_name)
+family_invites(id, family_id, email, token_hash, invited_by → guardians, expires_at, accepted_at, revoked_at)
+refresh_tokens(...)                                   -- sessão (login)
+children(id, family_id, name, avatar, color, birth_year, school_grade)     unique(id, family_id)
+child_preferences / guardian_preferences(font_level 1–4, contrast, theme, reading_font,
+                  letter_spacing, complexity, reduced_motion, sounds, age_theme)
+device_pairings(id, family_id, child_id, code_hash unique, device_name, created_by,
+                expires_at, paired_at, revoked_at)
+skills(id, family_id null = padrão, name, icon)       -- 5 padrão criadas na migration
+choice_groups(id, family_id, title)                   -- R6 "Eu escolho" (até 3 opções)
+task_templates(id, family_id, title, icon, category, steps jsonb, weekdays smallint[],
+               period, time 'HH:MM', estimated_minutes, confirmation_level, points,
+               skill_id, choice_group_id, archived_at)                    unique(id, family_id)
+task_assignments(template_id, child_id, family_id)    -- modelo × criança
+task_occurrences(id, family_id, template_id, child_id, date, status, completed_steps,
+                 chosen_order, evidence_path, started_at, submitted_at, completed_at)
+                 unique(template_id, child_id, date)
+approvals(id, family_id, occurrence_id, guardian_id, decision, note)      -- imutável
+help_requests(id, family_id, occurrence_id, child_id, acknowledged_by, acknowledged_at)
+point_entries(id, family_id, child_id, amount ≠ 0, reason, ref_id unique,
+              actor_kind (responsavel|crianca|sistema), actor_id, note)   -- imutável (trigger)
+experiences(id, family_id, title, icon, description, cost ≥ 0, status, suggested_by_child_id, archived_at)
+redemptions(id = Idempotency-Key, family_id, experience_id, child_id, cost, status,
+            fulfilled_by, fulfilled_at)
+school_events(id, family_id, child_id, source (manual|fiap), kind, title, subject,
+              date, time, external_id)                unique(child_id, source, external_id)
+notifications(id, family_id, recipient_guardian_id, child_id, kind, title, body, ref_id, read_at)
+audit_entries(id, family_id, guardian_id, action, summary)               -- histórico P05
 
-view child_balance  = sum(point_entries.amount) group by child_id
-view week_overview  = ocorrências por filho × status na semana (P01)
-
-rpc submit_task(occurrence_id, evidence_path?)
-rpc approve_tasks(occurrence_ids uuid[], decision, note?)  -- lote (P02)
-rpc redeem_reward(experience_id, child_id)
-rpc request_help(occurrence_id)
-rpc pair_device(code) / rpc create_pairing_code(child_id)
+saldo da criança = sum(point_entries.amount)  (nunca gravado)
 ```
 
-Toda tabela tem RLS por `family_id`, direto ou via `child_id → children.family_id`.
+- Sem RLS ([ADR-0018](adr/0018-backend-nestjs-postgresql.md)): toda consulta da API filtra por `family_id` **no `where`**,
+  e as tabelas da criança têm FK composta `(child_id, family_id) → children(id, family_id)`, então o banco recusa misturar famílias.
+- Ocorrências nascem **sob demanda** ao ler a agenda; `agendada` de dia que já acabou vira `nao_realizada` (sem tirar pontos).
+- Aprovar, devolver, trocar e pedir ajuda são transações na API (o que a primeira versão chamava de RPC).

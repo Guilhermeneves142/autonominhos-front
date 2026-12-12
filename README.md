@@ -45,6 +45,7 @@ apps/mobile      Expo SDK 58 + Expo Router (visão da criança)
 packages/domain  Tipos, regras, textos e dados de exemplo (compartilhado)
 packages/store   Estado (Zustand) + seletores, usado pelos dois apps; cada app injeta o storage
 packages/tokens  Design tokens (cores, fontes, medidas) — fonte única da Web e do celular
+packages/api     Cliente e tipos gerados do contrato OpenAPI do autonominhos-back (ADR-0019)
 scripts/         Guarda do design system (check-design-system.mjs)
 docs/            Briefing, pesquisa, arquitetura, design system e ADRs (0001–0017)
 prints/          Prints de todas as telas

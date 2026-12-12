@@ -14,6 +14,7 @@ App de rotina e autonomia infantil (Hackathon FIAP Fase 5). Monorepo pnpm + Turb
 | `packages/domain` | Tipos, regras, textos de UX, dados de exemplo. TypeScript puro: **não importa nada** |
 | `packages/store` | Zustand + seletores usados pelos dois apps |
 | `packages/tokens` | **Design tokens** (fonte única de cores, fontes, medidas) |
+| `packages/api` | Tipos **gerados** do OpenAPI do back + cliente `openapi-fetch` ([ADR-0019](docs/adr/0019-convencoes-da-api.md)). Não edite `schema.d.ts`: `pnpm --filter @app/api gen` |
 | `docs/` | Briefing, pesquisa, arquitetura, domínio, **design system**, ADRs |
 
 O back (NestJS + PostgreSQL, [ADR-0018](docs/adr/0018-backend-nestjs-postgresql.md)) fica em outro repositório: `autonominhos-back`.

@@ -23,3 +23,5 @@ editada: se a decisão mudar, cria-se uma nova ADR que **substitui** a anterior.
 | [0016](0016-design-system-caderno.md) | Design System "Caderno" + tokens compartilhados + ícones Lucide | Aceita |
 | [0017](0017-repositorios-front-e-back.md) | Front e back em repositórios separados | Aceita (conteúdo do back e contrato atualizados pela 0018) |
 | [0018](0018-backend-nestjs-postgresql.md) | Backend próprio em NestJS + PostgreSQL | Aceita |
+| [0019](0019-convencoes-da-api.md) | Convenções da API e contrato tipado com o front | Aceita |
+| [0020](0020-modelo-de-dados.md) | Modelo de dados: família em toda tabela, fuso, ocorrências sob demanda | Aceita |
