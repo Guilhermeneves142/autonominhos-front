@@ -7,7 +7,7 @@ import { Icon, IconTile } from "@/components/icon";
 import { Card, Eyebrow, Screen, Txt, styles } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
 
-/** "Quem vai usar?" (who is using it?) — the device is paired by the parents; the child enters without a password (ADR-0005). */
+/** "Quem vai usar?" — o aparelho é pareado pelos pais; a criança entra sem senha (ADR-0005). */
 export default function Profiles() {
   const t = useTheme();
   const children = useApp((s) => s.children);

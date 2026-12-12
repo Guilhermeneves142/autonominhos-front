@@ -7,7 +7,7 @@ import { AppIcon, IconTile } from "@/components/icon";
 import { Bar, Card, Eyebrow, Screen, Txt, styles } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
 
-/** Progress per domain (Montessori): no ranking and no comparison between siblings. */
+/** Progresso por domínio (Montessori): sem ranking e sem comparação entre irmãos. */
 export default function Progress() {
   const t = useTheme();
   const childId = useApp((s) => s.activeChildId)!;

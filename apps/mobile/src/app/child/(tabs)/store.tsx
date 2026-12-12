@@ -9,7 +9,7 @@ import { AppIcon, Icon, IconTile } from "@/components/icon";
 import { Bar, Button, Card, Eyebrow, Pill, Screen, Txt, styles } from "@/components/ui";
 import { announce, useTheme } from "@/lib/theme";
 
-/** Experience store (not objects), defined by the parents; the child can suggest. */
+/** Loja de experiências (não objetos), definida pelos pais; a criança pode sugerir. */
 export default function Shop() {
   const t = useTheme();
   const childId = useApp((s) => s.activeChildId)!;

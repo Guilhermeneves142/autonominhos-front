@@ -1,16 +1,16 @@
-// The phone's "theme engine" (ADR-0008): the same A01–A05 preferences as the Web,
-// translated into colors, font scale, spacing and motion for React Native.
+// "Motor de tema" do celular (ADR-0008): as mesmas preferências A01–A05 da Web,
+// traduzidas em cores, escala de fonte, espaçamento e movimento para o React Native.
 import { createContext, useContext, useMemo } from "react";
 import { AccessibilityInfo, Platform } from "react-native";
 import { DEFAULT_PREFERENCES, FONT_SCALE, type Preferences } from "@app/domain";
 import { useApp } from "@app/store";
 import { border, fonts, paletteFor, relief as reliefScale, type ColorTokens } from "@app/tokens";
 
-// Colors, fonts and sizes come from @app/tokens — the same source as the Web CSS
-// (docs/07-design-system.md). Here we only translate them to React Native.
+// Cores, fontes e medidas vêm de @app/tokens — a mesma fonte do CSS da Web
+// (docs/07-design-system.md). Aqui só se traduz para o React Native.
 export type Palette = ColorTokens;
 
-/** Families loaded in _layout (expo-google-fonts). */
+/** Famílias carregadas no _layout (expo-google-fonts). */
 export const FONTS = {
   display: fonts.display.expo,
   body: fonts.body.expo,
@@ -22,14 +22,14 @@ export interface Theme {
   colors: Palette;
   dark: boolean;
   prefs: Preferences;
-  /** Multiplies the base size; the system still applies the device scale on top. */
+  /** Multiplica o tamanho base; o sistema ainda aplica a escala do aparelho por cima. */
   fontScale: number;
   lineHeight: number;
   letterSpacing: number;
   borderWidth: number;
-  /** "Stamped" shadow (offset, no blur) — the visual signature. */
+  /** Sombra "carimbada" (deslocada, sem desfoque) — a assinatura visual. */
   relief: (offset?: number) => { boxShadow: string };
-  /** Reading font chosen by the family; null = use the brand fonts. */
+  /** Fonte de leitura escolhida pela família; null = usar as fontes da marca. */
   readingFontOverride: boolean;
   simple: boolean;
   reducedMotion: boolean;
@@ -64,7 +64,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 export const useTheme = () => useContext(ThemeContext);
 
-/** Notifies the screen reader (VoiceOver/TalkBack) without moving focus. */
+/** Avisa o leitor de tela (VoiceOver/TalkBack) sem mudar o foco. */
 export function announce(message: string) {
   if (Platform.OS !== "web") AccessibilityInfo.announceForAccessibility(message);
 }

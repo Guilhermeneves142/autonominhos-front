@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// "Caderno" Design System guard (docs/07-design-system.md).
-// Fails (exit 1) if the apps' code strays from the visual standard. Runs in `pnpm lint`.
-// For a legitimate exception, append on the same line: // ds-ok: <reason>
+// Guarda do Design System "Caderno" (docs/07-design-system.md).
+// Falha (exit 1) se o código dos apps sair do padrão visual. Roda em `pnpm lint`.
+// Para uma exceção legítima, acrescente na mesma linha: // ds-ok: <motivo>
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +13,7 @@ const SKIP = [/node_modules/, /\.next/, /apps[\\/]web[\\/]src[\\/]app[\\/]tokens
 const TW_PALETTE = "slate|gray|zinc|neutral|stone|red|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
 const TW_PREFIX = "bg|text|border|ring|fill|stroke|from|via|to|outline|decoration|shadow|divide|placeholder|caret|accent";
 
-/** [id, regex, message, applies to] */
+/** [id, regex, mensagem, aplica-se a] */
 const RULES = [
   ["cor-solta", /#[0-9a-fA-F]{3,8}\b|\brgba?\(\s*\d/, "Cor literal. Use um token (Web: classes bg-ink, text-leaf…; mobile: t.colors.*). Valores novos vão em packages/tokens.", /\.(tsx?|css)$/],
   ["paleta-tailwind", new RegExp(`\\b(${TW_PREFIX})-(${TW_PALETTE})-\\d{2,3}\\b|\\b(${TW_PREFIX})-(black|white)\\b`), "Cor da paleta padrão do Tailwind. Use os tokens do DS (ink, highlight, leaf, pool, orange, muted…).", /\.tsx?$/],

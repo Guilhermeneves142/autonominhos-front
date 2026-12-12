@@ -1,17 +1,17 @@
 /**
- * @app/tokens — single source of the "Caderno" Design System (docs/07-design-system.md).
+ * @app/tokens — fonte única do Design System "Caderno" (docs/07-design-system.md).
  *
- * Web: `pnpm --filter @app/tokens build:css` generates apps/web/src/app/tokens.css
- *      (CSS variables consumed by Tailwind/shadcn). A test fails if the generated
- *      CSS gets out of date.
- * Mobile: apps/mobile/src/lib/theme.tsx imports these objects directly.
+ * Web: `pnpm --filter @app/tokens build:css` gera apps/web/src/app/tokens.css
+ *      (variáveis CSS que o Tailwind/shadcn consomem). Um teste falha se o CSS
+ *      gerado ficar desatualizado.
+ * Mobile: apps/mobile/src/lib/theme.tsx importa estes objetos direto.
  *
- * Single file with no relative imports on purpose: the generator runs on Node
- * (type stripping) and the apps import the same file through their bundlers.
+ * Arquivo único e sem imports relativos de propósito: o gerador roda no Node
+ * (type stripping) e os apps importam o mesmo arquivo pelos seus bundlers.
  */
 
-// ---------------------------------------------------------------- colors
-/** Base colors (the "ink" and the "paper"). Do not use directly in the UI: use the semantic tokens. */
+// ---------------------------------------------------------------- cores
+/** Cores-base (a "tinta" e o "papel"). Não use direto na UI: use os tokens semânticos. */
 export const brand = {
   ink: "#0c2b21",
   paper: "#f6f8f1",
@@ -22,11 +22,11 @@ export const brand = {
   orange: "#ff7a2f",
 } as const;
 
-/** Semantic tokens. Names become CSS variables in kebab-case (`mutedForeground` → `--muted-foreground`). */
+/** Tokens semânticos. Os nomes viram variáveis CSS em kebab-case (`mutedForeground` → `--muted-foreground`). */
 export interface ColorTokens {
-  /** Outline and main text: the notebook's "ink". */
+  /** Contorno e texto principal: a "tinta" do caderno. */
   ink: string;
-  /** Color of the stamped shadow (black in dark; yellow in dark high contrast). */
+  /** Cor da sombra carimbada (no escuro vira preto; no alto contraste escuro, amarelo). */
   inkShadow: string;
   background: string;
   foreground: string;
@@ -34,12 +34,12 @@ export interface ColorTokens {
   cardForeground: string;
   popover: string;
   popoverForeground: string;
-  /** "Dark" action (dark button, active icon). The main action is `highlight`. */
+  /** Ação "escura" (botão dark, ícone ativo). A ação principal é `highlight`. */
   primary: string;
   primaryForeground: string;
-  /** Highlighter: main CTA, active item, title emphasis. */
+  /** Marca-texto: CTA principal, item ativo, destaque de título. */
   highlight: string;
-  /** Text over `highlight` — stays dark in ALL themes. */
+  /** Texto sobre `highlight` — continua escuro em TODOS os temas. */
   onHighlight: string;
   highlightSoft: string;
   secondary: string;
@@ -49,7 +49,7 @@ export interface ColorTokens {
   accent: string;
   accentForeground: string;
   destructive: string;
-  /** Subtle dividers. Component outlines use `ink`. */
+  /** Divisórias discretas. Contornos de componentes usam `ink`. */
   border: string;
   input: string;
   ring: string;
@@ -60,14 +60,14 @@ export interface ColorTokens {
   orange: string;
   orangeSoft: string;
   lilacSoft: string;
-  /** Lines of the grid paper in the background. */
+  /** Linhas do papel quadriculado do fundo. */
   grid: string;
-  /** Veil behind dialogs and sheets (no blur). */
+  /** Véu atrás de diálogos e folhas (sem desfoque). */
   scrim: string;
   success: string;
   successForeground: string;
   warning: string;
-  /** Backgrounds of the periods of the day (morning, afternoon, evening). */
+  /** Fundos dos períodos do dia (manhã, tarde, noite). */
   sun: string;
   sky: string;
   night: string;
@@ -194,7 +194,7 @@ export const dark: ColorTokens = {
   sidebarRing: "#6cc9e0",
 };
 
-/** A02 — light high contrast (goal 7:1, WCAG AAA). Overrides the light theme. */
+/** A02 — alto contraste claro (meta 7:1, WCAG AAA). Sobrescreve o tema claro. */
 export const contrastLight: Partial<ColorTokens> = {
   ink: "#000000",
   inkShadow: "#000000",
@@ -222,7 +222,7 @@ export const contrastLight: Partial<ColorTokens> = {
   destructive: "#a10000",
 };
 
-/** A02 — dark high contrast. Overrides the dark theme. */
+/** A02 — alto contraste escuro. Sobrescreve o tema escuro. */
 export const contrastDark: Partial<ColorTokens> = {
   ink: "#ffffff",
   inkShadow: "#ffe14d",
@@ -251,53 +251,53 @@ export const contrastDark: Partial<ColorTokens> = {
   destructive: "#ff8080",
 };
 
-/** Final palette for a combination of preferences (used by the phone). */
+/** Paleta final para uma combinação de preferências (usada pelo celular). */
 export function paletteFor({ dark: isDark, highContrast }: { dark: boolean; highContrast: boolean }): ColorTokens {
   const base = isDark ? dark : light;
   return highContrast ? { ...base, ...(isDark ? contrastDark : contrastLight) } : base;
 }
 
 /**
- * Colors the family picks for each child. They only appear in the avatar background,
- * mixed at 30% over the card — never as text (contrast is not guaranteed).
+ * Cores que a família escolhe para cada criança. Só aparecem no fundo do avatar,
+ * misturadas a 30% sobre o cartão — nunca como texto (contraste não é garantido).
  */
 export const childColors = ["#ffc93c", "#1e9e5a", "#8b7be0", "#ff7a2f", "#2b9bb8", "#e5679a"] as const;
 
-// ---------------------------------------------------------------- typography
+// ---------------------------------------------------------------- tipografia
 export const fonts = {
-  /** Titles. Weight 800. */
+  /** Títulos. Peso 800. */
   display: { family: "Bricolage Grotesque", expo: "BricolageGrotesque_800ExtraBold", weight: 800 },
-  /** Body text and form button labels. */
+  /** Texto corrido e rótulos de botão de formulário. */
   body: { family: "Instrument Sans", expo: "InstrumentSans_400Regular", weight: 400 },
   bodyBold: { family: "Instrument Sans", expo: "InstrumentSans_700Bold", weight: 700 },
-  /** Eyebrows, counters, times, points. */
+  /** Eyebrows, contadores, horários, pontos. */
   mono: { family: "JetBrains Mono", expo: "JetBrainsMono_700Bold", weight: 700 },
 } as const;
 
-/** Type scale in px (on the phone, multiplied by the A01 font level). */
+/** Escala de tipo em px (no celular, multiplicada pelo nível de fonte A01). */
 export const typeScale = { hero: 72, display: 30, title: 24, heading: 20, body: 17, small: 14, caption: 12 } as const;
 
-// ---------------------------------------------------------------- shape
-/** Radii in px. `pill` for buttons, chips and fields. */
+// ---------------------------------------------------------------- forma
+/** Raios em px. `pill` para botões, chips e campos. */
 export const radius = { sm: 10, md: 13, lg: 16, xl: 22, "2xl": 29, "3xl": 35, pill: 999 } as const;
 
-/** Thickness of the ink outline. High contrast thickens it. */
+/** Espessura do contorno em tinta. Alto contraste engrossa. */
 export const border = { default: 2, highContrast: 3 } as const;
 
-/** "Stamped" shadow: offset in px, no blur, in the `inkShadow` color. */
+/** Sombra "carimbada": deslocamento em px, sem desfoque, na cor `inkShadow`. */
 export const relief = { sm: 2, md: 3, lg: 4, xl: 6 } as const;
 
-/** Spacing in multiples of 4px. */
+/** Espaçamento em múltiplos de 4px. */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48 } as const;
 
-/** Minimum touch targets (pt/px). Child: 48. Supporting icon: 44. */
+/** Alvos de toque mínimos (pt/px). Criança: 48. Ícone de apoio: 44. */
 export const touch = { child: 48, min: 44 } as const;
 
 export const motion = {
   fast: 150,
   base: 240,
   celebrate: 480,
-  /** With "reduce motion" on, every animation falls back to this. */
+  /** Com "reduzir movimento" ligado, toda animação cai para isto. */
   reduced: 0,
 } as const;
 
@@ -309,7 +309,7 @@ function block(selector: string, tokens: Partial<ColorTokens>, extra: string[] =
   return `${selector} {\n${[...lines, ...extra].join("\n")}\n}`;
 }
 
-/** Contents of apps/web/src/app/tokens.css. */
+/** Conteúdo de apps/web/src/app/tokens.css. */
 export function toCss(): string {
   return [
     "/* GERADO por packages/tokens (pnpm --filter @app/tokens build:css). Não edite à mão. */",

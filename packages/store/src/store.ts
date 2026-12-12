@@ -1,5 +1,5 @@
-// Prototype store: replaces the backend (NestJS API) with persisted local state.
-// The rules come from the @app/domain package — the same logic the RPCs will apply.
+// Store do protótipo: substitui o backend (API NestJS) por estado local persistido.
+// As regras vêm do pacote @app/domain — a mesma lógica que as RPCs vão aplicar.
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import {
@@ -33,7 +33,7 @@ export interface AppState extends AppData {
   reset: () => void;
   setActiveChild: (childId: string | null) => void;
 
-  // Child
+  // Criança
   startTask: (occId: string) => void;
   toggleStep: (occId: string, stepId: string) => void;
   finishTask: (occId: string, evidence?: string) => "completed" | "submitted";
@@ -43,7 +43,7 @@ export interface AppState extends AppData {
   redeem: (experienceId: string, childId: string) => boolean;
   suggestExperience: (childId: string, title: string, icon: IconName) => void;
 
-  // Parents
+  // Pais
   approve: (occIds: string[]) => void;
   sendBack: (occId: string, note: string) => void;
   acknowledgeHelp: (helpId: string) => void;
@@ -68,8 +68,8 @@ function freshSeed() {
 }
 
 /**
- * Where the state is saved depends on the platform (localStorage on the Web, SQLite/kv on the phone).
- * Each app calls `connectStorage` once, at startup.
+ * Onde o estado é salvo depende da plataforma (localStorage na Web, SQLite/kv no celular).
+ * Cada app chama `connectStorage` uma vez, na inicialização.
  */
 let backing: StateStorage | null = null;
 const lazyStorage: StateStorage = {
@@ -97,7 +97,7 @@ export const useApp = create<AppState>()(
       };
       const creditPoints = (occId: string) => {
         const { o, t } = templateOf(occId);
-        if (hasEntryFor(get().points, occId)) return; // R4: never credits twice
+        if (hasEntryFor(get().points, occId)) return; // R4: nunca credita em dobro
         set((s) => ({
           points: [...s.points, { id: uid("p"), childId: o.childId, amount: t.points, reason: "task", refId: occId, createdBy: s.currentGuardianId, at: now() }],
         }));
@@ -105,7 +105,7 @@ export const useApp = create<AppState>()(
       const patchOcc = (occId: string, patch: Partial<AppData["occurrences"][number]>) =>
         set((s) => ({ occurrences: s.occurrences.map((o) => (o.id === occId ? { ...o, ...patch } : o)) }));
 
-      /** Generates occurrences from today until Sunday for a new/edited template. */
+      /** Gera ocorrências de hoje até domingo para um modelo novo/editado. */
       const materialize = (t: TaskTemplate) => {
         const today = new Date();
         const end = addDays(startOfWeek(today), 6);
@@ -314,7 +314,7 @@ export const useApp = create<AppState>()(
       storage: createJSONStorage(() => lazyStorage),
       skipHydration: true,
       version: 1,
-      // Sample data is relative to "today": on a new day, the demo starts over.
+      // Dados de exemplo são relativos a "hoje": num novo dia, recomeça a demo.
       merge: (persisted, current) => {
         const p = persisted as Partial<AppState> | undefined;
         if (!p || p.seedDate !== isoDate(new Date())) return current;

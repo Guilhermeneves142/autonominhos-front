@@ -63,7 +63,7 @@ export default function GuidedTask() {
     announce(left ? `Faltam ${left} etapas` : "Todas as etapas feitas");
   };
 
-  // ---------- Result ----------
+  // ---------- Resultado ----------
   if (result) {
     const after = skill ? masteryFor(skill.xp) : null;
     return (
@@ -92,7 +92,7 @@ export default function GuidedTask() {
     );
   }
 
-  // ---------- Focus mode: only the current step and the timer ----------
+  // ---------- Modo foco: só a etapa atual e o timer ----------
   if (focus) {
     return (
       <Screen scroll={false} style={{ justifyContent: "center", alignItems: "center", gap: 20 }}>
@@ -127,7 +127,7 @@ export default function GuidedTask() {
     );
   }
 
-  // ---------- Guided task ----------
+  // ---------- Tarefa guiada ----------
   return (
     <Screen>
       <Pressable accessibilityRole="button" accessibilityLabel="Voltar para Meu dia" onPress={backHome} style={[styles.row, { minHeight: 48, gap: 8, alignSelf: "flex-start" }]}>

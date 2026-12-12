@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { contrastDark, contrastLight, dark, light, paletteFor, toCss } from "./index";
 
-/** Relative luminance (WCAG 2.x). */
+/** Luminância relativa (WCAG 2.x). */
 function lum(hex: string) {
   const n = hex.replace("#", "");
   const [r, g, b] = [0, 2, 4].map((i) => {
@@ -18,12 +18,12 @@ const ratio = (a: string, b: string) => {
 };
 
 describe("tokens", () => {
-  it("the Web CSS is up to date with the tokens", () => {
+  it("o CSS da Web está em dia com os tokens", () => {
     const css = readFileSync(fileURLToPath(new URL("../../../apps/web/src/app/tokens.css", import.meta.url)), "utf8");
     expect(css.replace(/\r\n/g, "\n")).toBe(toCss());
   });
 
-  it("light and dark have the same keys", () => {
+  it("claro e escuro têm as mesmas chaves", () => {
     expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
   });
 
@@ -45,7 +45,7 @@ describe("tokens", () => {
     }
   }
 
-  it("high contrast reaches 7:1 on secondary text", () => {
+  it("alto contraste chega a 7:1 no texto secundário", () => {
     for (const p of [{ ...light, ...contrastLight }, { ...dark, ...contrastDark }]) {
       expect(ratio(p.mutedForeground, p.card)).toBeGreaterThanOrEqual(7);
       expect(ratio(p.foreground, p.background)).toBeGreaterThanOrEqual(7);

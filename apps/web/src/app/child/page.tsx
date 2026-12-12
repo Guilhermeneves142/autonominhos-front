@@ -78,7 +78,7 @@ export default function MyDay() {
   const prefs = usePreferences(childId);
   const simple = prefs.complexity === "simple";
   const timeline = useTimeline(childId);
-  // Opens on the current period; if it already ended, jumps to the next one with something to do
+  // Abre no período atual; se ele já terminou, pula para o próximo com algo a fazer
   const [period, setPeriod] = useState<Period>(() => {
     const order: Period[] = ["morning", "afternoon", "evening"];
     const now = currentPeriod();
@@ -98,7 +98,7 @@ export default function MyDay() {
   const periodTasks = inPeriod.filter((i): i is TaskItem => i.kind === "task" && i.occurrence.status !== "missed");
   const school = inPeriod.filter((i) => i.kind === "school");
 
-  // "Eu escolho": options of a group with no choice yet
+  // "Eu escolho": opções de um grupo ainda sem escolha
   const pendingChoice = (() => {
     const byGroup = new Map<string, TaskItem[]>();
     periodTasks.forEach((i) => {

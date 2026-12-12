@@ -53,7 +53,7 @@ const STATUS_ICON: Record<TaskStatus, LucideIcon> = {
   missed: Minus,
 };
 
-/** Status never by color alone: icon + text (WCAG 1.4.1). */
+/** Status nunca só por cor: ícone + texto (WCAG 1.4.1). */
 export function StatusBadge({ status, className }: { status: TaskStatus; className?: string }) {
   const Icon = STATUS_ICON[status];
   return (
@@ -112,7 +112,7 @@ export function IconPicker({ value, onChange, label = "Ícone", choices = TASK_I
   );
 }
 
-/** Filter by child (All + each child), used on the dashboard, tasks and agenda. */
+/** Filtro por filho (Todos + cada criança), usado no painel, tarefas e agenda. */
 export function ChildFilter({
   value,
   onChange,

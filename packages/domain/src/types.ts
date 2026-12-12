@@ -1,12 +1,12 @@
 import type { IconName } from "./icons";
 
-// Domain entities and value objects. Pure TypeScript: no React, no I/O.
+// Entidades e objetos de valor do domínio. TypeScript puro: sem React, sem I/O.
 
 export type ID = string;
 
 export type Period = "morning" | "afternoon" | "evening";
 
-/** How a task's completion is confirmed (P03). */
+/** Como a conclusão de uma tarefa é confirmada (P03). */
 export type ConfirmationLevel = "auto" | "photo" | "guardian";
 
 export type TaskStatus =
@@ -26,7 +26,7 @@ export type Category =
   | "health"
   | "family";
 
-export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = Sunday
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = domingo
 
 export interface Family {
   id: ID;
@@ -38,7 +38,7 @@ export interface Guardian {
   familyId: ID;
   name: string;
   email: string;
-  /** Initial shown on the avatar (guardians do not use an icon). */
+  /** Inicial exibida no avatar (responsáveis não usam ícone). */
   avatar: string;
   status: "active" | "invited";
 }
@@ -48,9 +48,9 @@ export interface Child {
   familyId: ID;
   name: string;
   birthYear: number;
-  grade: string; // school grade
+  grade: string; // série escolar
   avatar: IconName;
-  color: string; // identification color (always accompanied by name + avatar)
+  color: string; // cor de identificação (sempre acompanhada de nome + avatar)
   pairedDevice?: string;
 }
 
@@ -74,7 +74,7 @@ export interface TaskTemplate {
   icon: IconName;
   category: Category;
   steps: Step[];
-  /** Days of the week when the task happens (simplified recurrence). */
+  /** Dias da semana em que a tarefa acontece (recorrência simplificada). */
   weekdays: Weekday[];
   period: Period;
   time: string; // "07:30"
@@ -83,14 +83,14 @@ export interface TaskTemplate {
   points: number;
   skillId: ID;
   childIds: ID[];
-  /** Tasks with the same group form an "Eu escolho": the child does 1 of them. */
+  /** Tarefas com o mesmo grupo formam um "Eu escolho": a criança faz 1 delas. */
   choiceGroupId?: ID;
   archived?: boolean;
 }
 
 export interface ChoiceGroup {
   id: ID;
-  title: string; // "Escolha sua atividade da tarde" (choose your afternoon activity)
+  title: string; // "Escolha sua atividade da tarde"
 }
 
 export interface TaskOccurrence {
@@ -102,9 +102,9 @@ export interface TaskOccurrence {
   completedSteps: ID[];
   startedAt?: string;
   submittedAt?: string;
-  evidence?: string; // photo (in the prototype, a label)
-  note?: string; // guardian's note when sending it back
-  /** Order chosen by the child within the period (Eu escolho a ordem). */
+  evidence?: string; // foto (no protótipo, um rótulo)
+  note?: string; // recado do responsável ao devolver
+  /** Ordem escolhida pela criança dentro do período (Eu escolho a ordem). */
   order?: number;
 }
 
@@ -120,9 +120,9 @@ export interface Approval {
 export interface PointEntry {
   id: ID;
   childId: ID;
-  amount: number; // + earned, - redeemed
+  amount: number; // + ganho, - troca
   reason: "task" | "redemption" | "bonus";
-  refId: ID; // occurrence or redemption: unique → never credits twice
+  refId: ID; // ocorrência ou troca: único → nunca credita em dobro
   createdBy: ID;
   at: string;
 }
@@ -193,7 +193,7 @@ export interface AuditEntry {
   at: string;
 }
 
-// ---------- Preferences (A01–A05) ----------
+// ---------- Preferências (A01–A05) ----------
 
 export type FontLevel = 1 | 2 | 3 | 4;
 export type ReadingFont = "standard" | "atkinson" | "lexend" | "opendyslexic";
@@ -203,7 +203,7 @@ export interface Preferences {
   theme: "light" | "dark";
   contrast: "standard" | "high";
   readingFont: ReadingFont;
-  /** Extra reading spacing: what the evidence shows helps (see docs/03). */
+  /** Espaçamento extra de leitura: o que a evidência mostra que ajuda (ver docs/03). */
   extraSpacing: boolean;
   complexity: "simple" | "standard";
   reducedMotion: boolean;

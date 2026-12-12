@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-/** Adult PIN to leave the child area (ADR-0005; idea from SmartChores). */
+/** PIN do adulto para sair da área da criança (ADR-0005; ideia do SmartChores). */
 export function PinDialog({ open, onOpenChange, onSuccess }: { open: boolean; onOpenChange: (o: boolean) => void; onSuccess: () => void }) {
   const pin = useApp((s) => s.guardianPin);
   const [value, setValue] = useState("");

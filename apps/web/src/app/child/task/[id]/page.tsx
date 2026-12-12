@@ -51,7 +51,7 @@ export default function GuidedTask() {
   const [justFinished, setResult] = useState<null | "completed" | "submitted">(null);
   const result = justFinished ?? (occ && (occ.status === "submitted" || occ.status === "completed") ? occ.status : null);
 
-  // Focus mode: full screen and nothing from the app interrupting (ADR-0012)
+  // Modo foco: tela cheia e sem nada do app interrompendo (ADR-0012)
   useEffect(() => {
     if (!focus) return;
     document.documentElement.requestFullscreen?.().catch(() => {});
@@ -89,7 +89,7 @@ export default function GuidedTask() {
 
   const onFinish = () => (template.confirmationLevel === "photo" ? setPhotoOpen(true) : complete());
 
-  // ---------- Result ----------
+  // ---------- Resultado ----------
   if (result) {
     const after = skill ? masteryFor(skill.xp) : null;
     return (
@@ -163,7 +163,7 @@ export default function GuidedTask() {
     </Button>
   );
 
-  // ---------- Focus mode ----------
+  // ---------- Modo foco ----------
   if (focus) {
     return (
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-background p-6 text-center" role="dialog" aria-modal="true" aria-label={`Modo foco: ${template.title}`}>
@@ -191,7 +191,7 @@ export default function GuidedTask() {
     );
   }
 
-  // ---------- Guided task ----------
+  // ---------- Tarefa guiada ----------
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-2">

@@ -29,7 +29,7 @@ export function useTemplatesById() {
   return useMemo(() => new Map(templates.map((t) => [t.id, t])), [templates]);
 }
 
-/** The child's day timeline: tasks + school (C01, P07). */
+/** Linha do tempo do dia da criança: tarefas + escola (C01, P07). */
 export function useTimeline(childId: string, date = todayIso()) {
   const occurrences = useApp((s) => s.occurrences);
   const templates = useApp((s) => s.templates);
@@ -80,7 +80,7 @@ export function useWeekStats(childId?: string): WeekStats {
   }, [occurrences, templates, childId]);
 }
 
-/** XP per skill = history + completed tasks linked to it (R9). */
+/** XP por habilidade = histórico + tarefas concluídas ligadas a ela (R9). */
 export function useSkills(childId: string) {
   const skills = useApp((s) => s.skills);
   const base = useApp((s) => s.skillXpBase[childId]);

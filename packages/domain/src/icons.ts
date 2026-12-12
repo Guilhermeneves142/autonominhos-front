@@ -1,20 +1,20 @@
 /**
- * Icon names used by the domain data. They are Lucide names
- * (lucide-react on the Web, lucide-react-native on the phone): each app only maps
- * name → component. The domain stays free of any UI dependency.
+ * Nomes de ícones usados pelos dados do domínio. São os nomes do Lucide
+ * (lucide-react na Web, lucide-react-native no celular): cada app só mapeia
+ * nome → componente. O domínio continua sem depender de UI.
  */
 export const ICON_NAMES = [
-  // tasks and categories
+  // tarefas e categorias
   "Sparkles", "Backpack", "Library", "House", "BookOpen", "BedDouble", "Croissant", "Pencil", "Puzzle",
   "Sprout", "Brain", "Laptop", "Utensils", "Bath", "ToyBrick", "ShoppingBasket", "Shirt", "Sandwich",
   "CalendarDays", "Dog", "Compass", "CookingPot", "WashingMachine", "Apple", "Heart", "Music", "Guitar",
   "Carrot", "Telescope", "Footprints", "Flower2", "Soup",
-  // experiences
+  // experiências
   "Clapperboard", "ChefHat", "Dices", "TreeDeciduous", "Moon", "Tent", "Bike", "Pizza", "Palette",
   "Waves", "Mic", "CakeSlice", "Gamepad2", "Rocket",
-  // school, periods, mastery
+  // escola, períodos, maestria
   "NotebookPen", "Package", "PartyPopper", "Leaf", "Star", "Sunrise", "Sun",
-  // children's avatars
+  // avatares das crianças
   "Cat", "Turtle", "Bird", "Rabbit", "Squirrel", "Fish", "Panda", "Snail",
 ] as const;
 
@@ -22,7 +22,7 @@ export type IconName = (typeof ICON_NAMES)[number];
 
 export const CHILD_AVATARS: IconName[] = ["Cat", "Turtle", "Bird", "Rabbit", "Squirrel", "Fish", "Panda", "Snail"];
 
-/** Icons offered when creating tasks and store ideas. */
+/** Ícones oferecidos ao criar tarefas e ideias da loja. */
 export const TASK_ICON_CHOICES: IconName[] = [
   "Sparkles", "BedDouble", "Bath", "Shirt", "Croissant", "Sandwich", "Pencil", "BookOpen", "Brain", "Laptop",
   "Backpack", "CalendarDays", "Utensils", "Sprout", "Dog", "WashingMachine", "ToyBrick", "Puzzle", "Music", "Footprints",

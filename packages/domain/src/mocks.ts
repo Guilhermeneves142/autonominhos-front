@@ -1,6 +1,6 @@
 import type { IconName } from "./icons";
-// Sample data for the prototype (no backend). Generated relative to "today"
-// so the week always looks alive.
+// Dados de exemplo para o protótipo (sem backend). Gerados relativos a "hoje"
+// para a semana sempre parecer viva.
 import { addDays, isoDate, startOfWeek } from "./rules";
 import type {
   AppNotification,
@@ -40,7 +40,7 @@ export interface AppData {
   notifications: AppNotification[];
   audit: AuditEntry[];
   skillXpBase: Record<string, Record<string, number>>;
-  preferences: Record<string, Preferences>; // by guardianId or childId
+  preferences: Record<string, Preferences>; // por guardianId ou childId
   guardianPin: string;
 }
 
@@ -97,7 +97,7 @@ export function createSeed(today: Date = new Date()): AppData {
     tpl({ title: "Banho e pijama", icon: "Bath", category: "self_care", steps: steps("Separar o pijama", "Tomar banho", "Pendurar a toalha"), weekdays: EVERYDAY, period: "evening", time: "20:30", estimatedMinutes: 20, confirmationLevel: "auto", points: 10, skillId: "sk_auto", childIds: [L] }),
   ];
 
-  // ----- This week's occurrences -----
+  // ----- Ocorrências da semana -----
   const monday = startOfWeek(today);
   const todayIso = isoDate(today);
   const nowHour = today.getHours();
@@ -115,7 +115,7 @@ export function createSeed(today: Date = new Date()): AppData {
       for (const childId of t.childIds) {
         let status: TaskOccurrence["status"] = "scheduled";
         if (isPast) {
-          // Past: almost everything done, a few "didn't happen" (no punishment)
+          // Passado: quase tudo feito, algumas "não aconteceram" (sem punição)
           const hash = (t.title.length + i + childId.length) % 7;
           status = hash === 0 ? "missed" : "completed";
           if (t.choiceGroupId && t.title !== "Ler um livrinho") status = "missed";
@@ -139,7 +139,7 @@ export function createSeed(today: Date = new Date()): AppData {
     }
   }
 
-  // Makes sure there are items in the approval queue for the demo
+  // Garante itens na fila de confirmação para a demo
   const todays = occurrences.filter((o) => o.date === todayIso);
   const ensureSent = (title: string, childId: string) => {
     const t = templates.find((x) => x.title === title)!;
@@ -155,12 +155,12 @@ export function createSeed(today: Date = new Date()): AppData {
   ensureSent("Arrumar a cama", T);
   ensureSent("Arrumar a cama", B);
   ensureSent("Lição de casa", T);
-  // Morning tooth brushing already done
+  // Escovar os dentes da manhã já feito
   todays
     .filter((o) => templates.find((t) => t.id === o.templateId)?.title === "Escovar os dentes")
     .forEach((o) => { if (nowHour >= 8) { o.status = "completed"; o.completedSteps = ["s1", "s2", "s3", "s4"]; } });
 
-  // ----- Points ledger (initial balance + completed tasks) -----
+  // ----- Extrato de pontos (saldo inicial + tarefas concluídas) -----
   const points: PointEntry[] = [
     { id: id("p"), childId: L, amount: 35, reason: "bonus", refId: "inicio_lia", createdBy: "g_marina", at: addDays(monday, -7).toISOString() },
     { id: id("p"), childId: T, amount: 60, reason: "bonus", refId: "inicio_theo", createdBy: "g_marina", at: addDays(monday, -7).toISOString() },
@@ -260,7 +260,7 @@ export function createSeed(today: Date = new Date()): AppData {
   };
 }
 
-/** Ready-made templates by age group (inspired by Joon/BusyKid; docs/02). */
+/** Modelos prontos por faixa etária (inspirado em Joon/BusyKid; docs/02). */
 export const TEMPLATE_LIBRARY: { age: string; items: { title: string; icon: IconName; category: TaskTemplate["category"]; points: number }[] }[] = [
   { age: "6–9 anos", items: [
     { title: "Guardar os brinquedos", icon: "ToyBrick", category: "home", points: 10 },

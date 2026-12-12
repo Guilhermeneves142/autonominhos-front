@@ -40,8 +40,8 @@ const newDraft = (i: number): Draft => ({
 });
 
 /**
- * First access: only the guardian creates the account and sets up the family
- * (the child never signs up alone — see the privacy/ECA Digital ADR).
+ * Primeiro acesso: só o responsável cria a conta e configura a família
+ * (a criança nunca se cadastra sozinha — ver ADR de privacidade/ECA Digital).
  */
 export default function SignupPage() {
   const router = useRouter();

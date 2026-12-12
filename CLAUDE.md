@@ -35,7 +35,7 @@ O back (NestJS + PostgreSQL, [ADR-0018](docs/adr/0018-backend-nestjs-postgresql.
 6. **Use os componentes existentes antes de criar um:** Web `components/ui/*` (shadcn já restilizado) e `components/app/*`; mobile `components/ui.tsx`, `icon.tsx`. Componente novo segue as mesmas regras e entra na tabela da seção 9 do DS.
 7. **Acessibilidade não é opcional:** alvo ≥ 48 pt na área da criança, rótulo acessível em todo controle, estado nunca só por cor, respeitar as preferências A01–A05 (fonte, contraste, espaçamento, movimento).
 8. **Textos em pt-BR**, tom gentil e não punitivo ([ADR-0010](docs/adr/0010-gamificacao-nao-punitiva.md)).
-9. **Código em inglês** (nomes, rotas, enums, códigos de erro, comentários, testes); só o texto da interface e a documentação ficam em pt-BR ([ADR-0022](docs/adr/0022-codigo-em-ingles.md)).
+9. **Código em inglês** (nomes, rotas, enums, códigos de erro); comentários, nomes de teste, o texto da interface e a documentação ficam em pt-BR ([ADR-0022](docs/adr/0022-codigo-em-ingles.md)).
 
 Essas regras são verificadas por `pnpm check:ds` (roda dentro de `pnpm lint`). Exceção legítima: comentário `// ds-ok: <motivo>` na linha.
 

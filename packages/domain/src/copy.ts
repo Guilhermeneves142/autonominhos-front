@@ -1,5 +1,5 @@
 import type { IconName } from "./icons";
-// The app's language: descriptive encouragement, never punishment (ADR-0010).
+// Linguagem do app: encorajamento descritivo, nunca punição (ADR-0010).
 import type { Category, ConfirmationLevel, SchoolEventKind, TaskStatus } from "./types";
 
 export const CATEGORY_LABEL: Record<Category, { label: string; icon: IconName }> = {
@@ -33,7 +33,7 @@ export const SCHOOL_KIND_LABEL: Record<SchoolEventKind, { label: string; icon: I
   event: { label: "Evento", icon: "PartyPopper" },
 };
 
-/** Descriptive feedback: talks about effort and process, not about "well done". */
+/** Feedback descritivo: fala do esforço e do processo, não do "muito bem". */
 export function encouragement(taskTitle: string, stepsDone: number): string {
   const msgs = [
     `Você fez ${stepsDone} ${stepsDone === 1 ? "etapa" : "etapas"} de "${taskTitle}" do seu jeito.`,

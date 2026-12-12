@@ -1,5 +1,5 @@
-// Compatibility lock: the contract's enums (generated from the back) must be
-// EQUAL to those in @app/domain. If the back or the domain changes a value, the typecheck fails here.
+// Trava de compatibilidade: os enums do contrato (gerados do back) precisam ser
+// IGUAIS aos do @app/domain. Se o back ou o domain mudar um valor, o typecheck falha aqui.
 import type {
   Category,
   ConfirmationLevel,
@@ -18,9 +18,9 @@ export type ContractMatchesDomain = [
   Assert<Equal<Schemas['Task']['period'], Period>>,
   Assert<Equal<Schemas['Task']['category'], Category>>,
   Assert<Equal<Schemas['Task']['confirmationLevel'], ConfirmationLevel>>,
-  // The school and notifications modules add theirs when they exist:
+  // Os módulos de escola e notificações acrescentam as suas quando existirem:
   //   Assert<Equal<Schemas['SchoolEvent']['kind'], SchoolEventKind>>,
-  //   Assert<Equal<Schemas['Notification']['kind'], NotificationKind>>,
+  //   Assert<Equal<Schemas['Notificacao']['kind'], NotificationKind>>,
 ];
 
 export type _Unused = SchoolEventKind | NotificationKind;

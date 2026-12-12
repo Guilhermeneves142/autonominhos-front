@@ -25,7 +25,7 @@ function Section({ title, description, children }: { title: string; description:
   );
 }
 
-/** Isolated preview: the same tokens applied only inside the box. */
+/** Pré-visualização isolada: os mesmos tokens aplicados só dentro da caixa. */
 function Preview({ prefs, name }: { prefs: Preferences; name: string }) {
   return (
     <div

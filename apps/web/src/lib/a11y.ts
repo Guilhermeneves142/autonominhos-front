@@ -4,14 +4,14 @@ import { useEffect } from "react";
 import { DEFAULT_PREFERENCES, FONT_SCALE, type Preferences } from "@app/domain";
 import { useApp } from "./store";
 
-/** Preferences of whoever is using the screen right now (guardian or child). */
+/** Preferências de quem está usando a tela agora (responsável ou criança). */
 export function usePreferences(ownerId: string | null | undefined): Preferences {
   return useApp((s) => (ownerId ? s.preferences[ownerId] : undefined)) ?? DEFAULT_PREFERENCES;
 }
 
 /**
- * "Theme engine" (ADR-0008): converts preferences into attributes on <html>,
- * which globals.css translates into tokens (font, contrast, spacing, motion).
+ * "Motor de tema" (ADR-0008): converte preferências em atributos no <html>,
+ * que o globals.css traduz em tokens (fonte, contraste, espaçamento, movimento).
  */
 export function useApplyPreferences(prefs: Preferences) {
   useEffect(() => {
@@ -26,7 +26,7 @@ export function useApplyPreferences(prefs: Preferences) {
   }, [prefs]);
 }
 
-/** Sound port (ADR-0009): plays nothing if sounds are turned off. */
+/** Porta de som (ADR-0009): não toca nada se os sons estiverem desligados. */
 export function playCue(prefs: Preferences, cue: "ok" | "done" | "tap") {
   if (!prefs.sounds || typeof window === "undefined") return;
   try {
@@ -45,6 +45,6 @@ export function playCue(prefs: Preferences, cue: "ok" | "done" | "tap") {
       osc.stop(ctx.currentTime + i * 0.12 + 0.3);
     });
   } catch {
-    /* no audio available */
+    /* sem áudio disponível */
   }
 }

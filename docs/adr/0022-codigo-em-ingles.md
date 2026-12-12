@@ -7,14 +7,14 @@
 ## Contexto
 
 O código misturava português e inglês: rotas (`/criancas`), valores de enum (`em_andamento`), códigos de erro
-(`NAO_ENCONTRADO`), nomes de pastas e de arquivos, comentários. Com quatro pessoas no time, isso gerava dúvida
+(`NAO_ENCONTRADO`), nomes de pastas e de arquivos. Com quatro pessoas no time, isso gerava dúvida
 ("é `tarefa` ou `task`?") e deixava o contrato da API esquisito para quem lê.
 
 ## Decisão
 
 - **Em inglês:** nomes (variáveis, funções, tipos, arquivos, pastas), rotas e pastas de rota, campos JSON, valores de
-  enum, códigos de erro, ações de auditoria, ids do OpenAPI, nomes de teste e comentários.
-- **Em pt-BR:** tudo que o usuário lê (textos da tela, mensagens de erro e de validação da API, resumos do histórico),
+  enum, códigos de erro, ações de auditoria e ids do OpenAPI.
+- **Em pt-BR:** comentários e nomes de teste, tudo que o usuário lê (textos da tela, mensagens de erro e de validação da API, resumos do histórico),
   os dados de exemplo (seed e mocks) e a documentação em prosa (`docs/`, ADRs, READMEs, `CLAUDE.md`).
 - Valores de enum, por exemplo: `scheduled`, `in_progress`, `submitted`, `try_again`, `completed`, `missed`;
   `guardian` / `child`; `morning` / `afternoon` / `evening`; `photo` / `guardian` / `auto`.

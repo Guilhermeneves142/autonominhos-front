@@ -9,7 +9,7 @@ import { PinDialog } from "@/components/app/pin-dialog";
 import { useApplyPreferences } from "@/lib/a11y";
 import { useApp } from "@/lib/store";
 
-/** Profile picker on the family's device (Netflix style — ADR-0005). */
+/** Escolha de perfil no aparelho da família (estilo Netflix — ADR-0005). */
 export default function ProfilesPage() {
   const router = useRouter();
   const children = useApp((s) => s.children);

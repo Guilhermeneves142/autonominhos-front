@@ -4,9 +4,9 @@ import { CircleCheck, Info, Loader2, OctagonX, TriangleAlert } from "lucide-reac
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 /**
- * Quick notices in the "Caderno" style: a card with an ink outline and a stamped
- * shadow. Colors come from the tokens, so they follow the theme and the high contrast
- * applied on <html> (no next-themes).
+ * Avisos rápidos no padrão "Caderno": cartão com contorno em tinta e sombra
+ * carimbada. As cores vêm dos tokens, então seguem o tema e o alto contraste
+ * aplicados no <html> (sem next-themes).
  */
 const Toaster = ({ ...props }: ToasterProps) => {
   return (

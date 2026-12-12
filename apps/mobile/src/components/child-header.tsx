@@ -39,7 +39,7 @@ export function ChildHeader() {
         onClose={() => setPinOpen(false)}
         onSuccess={() => {
           setPinOpen(false);
-          // The child layout redirects to "Quem vai usar?" when there is no active child.
+          // O layout da criança redireciona para "Quem vai usar?" quando não há criança ativa.
           setActive(null);
         }}
       />

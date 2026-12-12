@@ -3,7 +3,7 @@ import type { Child } from "@app/domain";
 import { AppIcon } from "@/components/icon";
 import { useTheme } from "@/lib/theme";
 
-/** Child's avatar: an animal (Lucide icon) in a circle with their color and an ink outline. */
+/** Avatar da criança: bicho (ícone Lucide) num círculo com a cor dela e contorno em tinta. */
 export function ChildAvatar({ child, size = 52 }: { child: Pick<Child, "avatar" | "color">; size?: number }) {
   const t = useTheme();
   return (

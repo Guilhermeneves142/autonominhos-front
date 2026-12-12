@@ -1,5 +1,5 @@
 import type { IconName } from "./icons";
-// Pure business rules (R1–R10 in docs/05-dominio.md).
+// Regras de negócio puras (R1–R10 em docs/05-dominio.md).
 import type {
   ConfirmationLevel,
   FontLevel,
@@ -11,7 +11,7 @@ import type {
   TaskTemplate,
 } from "./types";
 
-// ---------- Occurrence state machine ----------
+// ---------- Máquina de estados da ocorrência ----------
 
 export type TaskEvent =
   | "start"
@@ -40,8 +40,8 @@ export class InvalidTransitionError extends Error {
 }
 
 /**
- * Next state. "finish" depends on the confirmation level:
- * auto → completed directly; photo/guardian → submitted to the queue.
+ * Próximo estado. "terminar" depende do nível de confirmação:
+ * auto → concluída direto; foto/responsável → enviada para a fila.
  */
 export function nextStatus(
   from: TaskStatus,
@@ -60,16 +60,16 @@ export function canTransition(from: TaskStatus, event: TaskEvent): boolean {
   return TRANSITIONS[from][event] !== undefined;
 }
 
-// ---------- Points (ledger) ----------
+// ---------- Pontos (extrato) ----------
 
-/** R1: the balance is always the sum of the ledger. */
+/** R1: saldo é sempre a soma do extrato. */
 export function balance(entries: PointEntry[], childId: string): number {
   return entries
     .filter((e) => e.childId === childId)
     .reduce((sum, e) => sum + e.amount, 0);
 }
 
-/** R4: one reference (occurrence/redemption) produces at most one entry. */
+/** R4: uma referência (ocorrência/troca) gera no máximo um lançamento. */
 export function hasEntryFor(entries: PointEntry[], refId: string): boolean {
   return entries.some((e) => e.refId === refId);
 }
@@ -79,7 +79,7 @@ export function canRedeem(currentBalance: number, cost: number): boolean {
   return cost > 0 && currentBalance >= cost;
 }
 
-// ---------- Skills and domain ----------
+// ---------- Habilidades e domínio ----------
 
 export const MASTERY_LEVELS = [
   { min: 0, label: "Descobrindo", icon: "Sprout" },
@@ -106,21 +106,21 @@ export function masteryFor(xp: number) {
   };
 }
 
-/** R10: on reaching "Consigo sozinho", suggest automatic confirmation to the parents. */
+/** R10: ao chegar em "Consigo sozinho", sugerir aos pais confirmação automática. */
 export function suggestsAutonomy(xp: number): boolean {
   return masteryFor(xp).index >= 2;
 }
 
-// ---------- Choices (Eu escolho) ----------
+// ---------- Escolhas (Eu escolho) ----------
 
-/** R6: in a choice group, only 1 occurrence can leave "scheduled" per day. */
+/** R6: num grupo de escolha, só 1 ocorrência pode sair de "scheduled" no dia. */
 export function choiceMade(
   groupOccurrences: TaskOccurrence[],
 ): TaskOccurrence | undefined {
   return groupOccurrences.find((o) => o.status !== "scheduled" && o.status !== "missed");
 }
 
-// ---------- Timeline (C01, P07) ----------
+// ---------- Linha do tempo (C01, P07) ----------
 
 export const PERIODS: { id: Period; label: string; icon: IconName; range: [number, number] }[] = [
   { id: "morning", label: "Manhã", icon: "Sunrise", range: [5, 12] },
@@ -161,12 +161,12 @@ export function buildTimeline(
   });
 }
 
-// ---------- Accessibility ----------
+// ---------- Acessibilidade ----------
 
-/** A01: 4 levels, multiplying the system scale (100% = what the user configured). */
+/** A01: 4 níveis, multiplicando a escala do sistema (100% = o que o usuário configurou). */
 export const FONT_SCALE: Record<FontLevel, number> = { 1: 0.9, 2: 1, 3: 1.15, 4: 1.3 };
 
-// ---------- Dates ----------
+// ---------- Datas ----------
 
 export function isoDate(d: Date): string {
   const y = d.getFullYear();
@@ -181,7 +181,7 @@ export function addDays(d: Date, days: number): Date {
   return copy;
 }
 
-/** Monday of the week of `d`. */
+/** Segunda-feira da semana de `d`. */
 export function startOfWeek(d: Date): Date {
   const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const diff = (copy.getDay() + 6) % 7;

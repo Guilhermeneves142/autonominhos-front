@@ -1,15 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Prototype 100% on the client (local state, no backend): Cache Components
-  // stays off until there is server data (NestJS API) to cache.
+  // Protótipo 100% no cliente (estado local, sem backend): Cache Components
+  // fica desligado até existir dado de servidor (API NestJS) para cachear.
 
-  // Agent instructions live only in CLAUDE.md files: keeps `next dev` from
-  // generating AGENTS.md or upgrade reminders.
+  // Instruções para agentes ficam só nos CLAUDE.md: não deixa o `next dev`
+  // gerar AGENTS.md nem lembretes de upgrade.
   agentRules: false,
   experimental: { agentUpgrade: false },
 
-  // Monorepo packages published as TypeScript source (Clean Architecture)
+  // Pacotes do monorepo publicados como TypeScript fonte (Clean Architecture)
   transpilePackages: ["@app/domain", "@app/store", "@app/tokens"],
   turbopack: {
     rules: {

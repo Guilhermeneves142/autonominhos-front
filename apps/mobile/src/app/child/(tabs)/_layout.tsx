@@ -7,7 +7,7 @@ function useTabIcon() {
   const t = useTheme();
   return (Cmp: LucideIcon) =>
     function TabIcon({ focused }: { focused: boolean }) {
-      // Active tab = yellow pill with an outline (same language as the Web), not just color.
+      // Aba ativa = pílula amarela com contorno (mesma linguagem da Web), não só cor.
       return (
         <View style={{ width: 56, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", borderWidth: focused ? t.borderWidth : 0, borderColor: t.colors.ink, backgroundColor: focused ? t.colors.highlight : "transparent" }}>
           <Cmp size={22} strokeWidth={2.2} color={focused ? t.colors.onHighlight : t.colors.mutedForeground} />

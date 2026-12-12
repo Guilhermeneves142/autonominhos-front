@@ -4,7 +4,7 @@ import { useApp } from "@app/store";
 import { Button, Txt } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
 
-/** Leaving child mode requires the guardian's PIN (demo default: 1234). */
+/** Sair do modo criança exige o PIN do responsável (padrão da demo: 1234). */
 export function PinModal({ visible, onClose, onSuccess }: { visible: boolean; onClose: () => void; onSuccess: () => void }) {
   const t = useTheme();
   const pin = useApp((s) => s.guardianPin);
