@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { CheckCheck, CircleCheck, ClipboardList, Gift, Hand, Hourglass, Mail, School, Star, type LucideIcon } from "lucide-react";
 import type { NotificationKind } from "@app/domain";
 import { PageHeader } from "@/components/app/bits";
@@ -22,8 +21,7 @@ const KIND: Record<NotificationKind, { icon: LucideIcon; label: string; tone: st
 };
 
 export default function NotificationsPage() {
-  const { items, loading, error, markRead, loadMore, digest } = useNotifications();
-  const [settings, setSettings] = useState({ summary: true, help: true, school: true, submitted: false });
+  const { items, loading, error, markRead, loadMore, digest, settings, setSetting } = useNotifications();
 
   return (
     <>
@@ -102,7 +100,7 @@ export default function NotificationsPage() {
               ).map(([key, label]) => (
                 <label key={key} className="flex min-h-11 items-center justify-between gap-3">
                   <span>{label}</span>
-                  <Switch checked={settings[key]} onCheckedChange={(v) => setSettings({ ...settings, [key]: v })} />
+                  <Switch checked={settings[key]} onCheckedChange={(v) => setSetting(key, v)} />
                 </label>
               ))}
             </CardContent>

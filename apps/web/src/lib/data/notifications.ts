@@ -2,12 +2,17 @@
 
 // Avisos do responsável. Mesma forma nas duas fontes: API (quando configurada) ou demo (@app/store).
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { toast } from "sonner";
 import { addDays, isoDate, type AppNotification } from "@app/domain";
+import type { Schemas } from "@app/api";
 import { api, apiEnabled, unwrap } from "@/lib/api/client";
 import { daysUntil, todayIso, useApprovalQueue } from "@/lib/selectors";
 import { useApp } from "@/lib/store";
 import { useApiChildren, useApiHomework, useApiSchoolEvents } from "./agenda";
+
+export type NotificationSettings = Schemas["NotificationPreferences"];
+const DEFAULT_SETTINGS: NotificationSettings = { summary: true, help: true, school: true, submitted: false };
 
 export interface NotificationsData {
   items: AppNotification[];
@@ -16,6 +21,8 @@ export interface NotificationsData {
   /** Sem id, marca todos. */
   markRead: (id?: string) => void;
   loadMore: (() => void) | null;
+  settings: NotificationSettings;
+  setSetting: (key: keyof NotificationSettings, value: boolean) => void;
   /** `help` é nulo enquanto os pedidos de ajuda não existirem na API. */
   digest: { done: number; pending: number; events: number; help: number | null };
 }
@@ -28,6 +35,7 @@ function useDemoNotifications(): NotificationsData {
   const helpRequests = useApp((s) => s.helpRequests);
   const queue = useApprovalQueue();
   const today = todayIso();
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
   return {
     items,
@@ -35,6 +43,8 @@ function useDemoNotifications(): NotificationsData {
     error: null,
     markRead,
     loadMore: null,
+    settings,
+    setSetting: (key, value) => setSettings((s) => ({ ...s, [key]: value })),
     digest: {
       done: occurrences.filter((o) => o.date === today && o.status === "completed").length,
       pending: queue.length,
@@ -67,6 +77,26 @@ function useApiNotifications(): NotificationsData {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const settingsQuery = useQuery({
+    queryKey: ["notifications", "settings"],
+    queryFn: () => unwrap(api.GET("/notifications/preferences")),
+  });
+  // Atualização otimista (ADR-0007): o botão responde na hora e volta atrás se a API recusar.
+  const saveSetting = useMutation({
+    mutationFn: (patch: Partial<NotificationSettings>) => unwrap(api.PATCH("/notifications/preferences", { body: patch })),
+    onMutate: async (patch) => {
+      await queryClient.cancelQueries({ queryKey: ["notifications", "settings"] });
+      const previous = queryClient.getQueryData<NotificationSettings>(["notifications", "settings"]);
+      queryClient.setQueryData<NotificationSettings>(["notifications", "settings"], (s) => (s ? { ...s, ...patch } : s));
+      return { previous };
+    },
+    onError: (error, _patch, context) => {
+      queryClient.setQueryData(["notifications", "settings"], context?.previous);
+      toast.error(error.message);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["notifications", "settings"] }),
+  });
+
   const items: AppNotification[] = (list.data?.pages ?? []).flatMap((page) =>
     page.items.map((n) => ({ ...n, childId: n.childId ?? undefined })),
   );
@@ -80,6 +110,8 @@ function useApiNotifications(): NotificationsData {
       mark.mutate(id);
     },
     loadMore: list.hasNextPage ? () => void list.fetchNextPage() : null,
+    settings: settingsQuery.data ?? DEFAULT_SETTINGS,
+    setSetting: (key, value) => saveSetting.mutate({ [key]: value }),
     digest: {
       done: occurrences.filter((o) => o.status === "completed").length,
       pending: occurrences.filter((o) => o.status === "submitted").length,
