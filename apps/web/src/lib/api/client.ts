@@ -16,6 +16,13 @@ function readTokens(): Tokens | null {
 }
 
 export const hasSession = () => readTokens() !== null;
+
+/** Token de acesso válido para quem usa a sessão fora do `api` (o agente). Renova antes se preciso. */
+export async function freshAccessToken(): Promise<string | null> {
+  if (!hasSession()) return null;
+  await api.GET("/auth/me"); // se o token venceu, o fetch com renovação troca o par
+  return readTokens()?.accessToken ?? null;
+}
 const saveSession = (tokens: Tokens) => window.localStorage.setItem(SESSION_KEY, JSON.stringify(tokens));
 const clearSession = () => window.localStorage.removeItem(SESSION_KEY);
 

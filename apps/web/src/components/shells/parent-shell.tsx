@@ -13,6 +13,8 @@ import {
   ListTodo,
   LogOut,
   Menu,
+  Mic,
+  Settings,
   Settings2,
   Users,
   Baby,
@@ -36,6 +38,8 @@ const NAV = [
   { href: "/parents/family", label: "Família", icon: Users },
   { href: "/parents/notifications", label: "Notificações", icon: Bell, badge: "notif" as const },
   { href: "/parents/preferences", label: "Acessibilidade", icon: Settings2 },
+  { href: "/parents/settings", label: "Configurações", icon: Settings },
+  { href: "/parents/agent", label: "Agente", icon: Mic },
 ];
 
 function Nav({ onNavigate }: { onNavigate?: () => void }) {

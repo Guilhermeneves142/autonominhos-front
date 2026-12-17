@@ -27,3 +27,4 @@ editada: se a decisão mudar, cria-se uma nova ADR que **substitui** a anterior.
 | [0020](0020-modelo-de-dados.md) | Modelo de dados: família em toda tabela, fuso, ocorrências sob demanda | Aceita |
 | [0021](0021-login-tokens-e-user-info.md) | Login devolve só tokens; dados do usuário em `GET /auth/me` | Aceita |
 | [0022](0022-codigo-em-ingles.md) | Código em inglês; só o texto da interface em pt-BR | Aceita |
+| [0023](0023-agente-de-voz-code-mode.md) | Agente de voz autônomo em Code Mode (acessibilidade para cegos) | Proposta |
