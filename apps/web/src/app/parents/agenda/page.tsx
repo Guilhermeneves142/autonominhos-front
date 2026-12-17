@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Plus, RefreshCw, Sparkles } from "lucide-react";
+import { Check, Pencil, Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { SCHOOL_KIND_LABEL, addDays, isoDate, type SchoolEventKind } from "@app/domain";
 import { ChildAvatar, ChildFilter, PageHeader } from "@/components/app/bits";
@@ -13,27 +13,22 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useApp } from "@/lib/store";
+import { AGENDA_DAYS, useAgenda } from "@/lib/data/agenda";
 import { formatDay, todayIso, whenLabel } from "@/lib/selectors";
 import { cn } from "@/lib/utils";
 
 export default function AgendaPage() {
-  const events = useApp((s) => s.schoolEvents);
-  const children = useApp((s) => s.children);
-  const occurrences = useApp((s) => s.occurrences);
-  const templates = useApp((s) => s.templates);
-  const sync = useApp((s) => s.syncFiapSchool);
-  const addEvent = useApp((s) => s.addSchoolEvent);
-  const studyPlan = useApp((s) => s.createStudyPlan);
+  const { children, events, homework, loading, error, syncing, canPlan, hasPlan, sync, add, update, remove, createStudyPlan } = useAgenda();
 
   const [childFilter, setChildFilter] = useState("todos");
   const [showTasks, setShowTasks] = useState(false);
-  const [syncing, setSyncing] = useState(false);
-  const [form, setForm] = useState<null | { childId: string; kind: SchoolEventKind; title: string; subject: string; date: string; time: string }>(null);
+  const [form, setForm] = useState<null | { id?: string; childId: string; kind: SchoolEventKind; title: string; subject: string; date: string; time: string }>(null);
+
+  const [removing, setRemoving] = useState<null | { id: string; title: string }>(null);
 
   const days = useMemo(() => {
     const today = new Date();
-    return Array.from({ length: 14 }, (_, i) => isoDate(addDays(today, i)));
+    return Array.from({ length: AGENDA_DAYS }, (_, i) => isoDate(addDays(today, i)));
   }, []);
 
   const matchChild = (id: string) => childFilter === "todos" || childFilter === id;
@@ -49,18 +44,11 @@ export default function AgendaPage() {
               variant="outline"
               size="lg"
               disabled={syncing}
-              onClick={() => {
-                setSyncing(true);
-                setTimeout(() => {
-                  const n = sync();
-                  setSyncing(false);
-                  toast.success(n ? `${n} novo(s) compromisso(s) da FIAP School` : "Agenda já está em dia com a FIAP School");
-                }, 900);
-              }}
+              onClick={sync}
             >
               <RefreshCw className={cn(syncing && "animate-spin")} /> {syncing ? "Sincronizando…" : "Sincronizar FIAP School"}
             </Button>
-            <Button size="lg" onClick={() => setForm({ childId: children[0].id, kind: "exam", title: "", subject: "", date: todayIso(), time: "08:00" })}>
+            <Button size="lg" disabled={!children.length} onClick={() => setForm({ childId: children[0].id, kind: "exam", title: "", subject: "", date: todayIso(), time: "08:00" })}>
               <Plus /> Adicionar
             </Button>
           </>
@@ -75,11 +63,14 @@ export default function AgendaPage() {
         </label>
       </div>
 
+      {error && <p role="alert" className="mb-3 rounded-xl border-2 border-ink bg-orange-soft p-3 font-semibold">{error}</p>}
+      {loading && <p className="text-muted-foreground" aria-busy="true">Carregando…</p>}
+
       <ol className="flex flex-col gap-3">
         {days.map((date) => {
           const dayEvents = events.filter((e) => e.date === date && matchChild(e.childId));
           const dayTasks = showTasks
-            ? occurrences.filter((o) => o.date === date && matchChild(o.childId) && o.status !== "missed")
+            ? homework.filter((t) => t.date === date && matchChild(t.childId)).sort((a, b) => a.time.localeCompare(b.time))
             : [];
           if (!dayEvents.length && !dayTasks.length) return null;
           const isToday = date === todayIso();
@@ -93,9 +84,10 @@ export default function AgendaPage() {
                   </div>
                   <div className="flex flex-col gap-2">
                     {dayEvents.map((e) => {
-                      const child = children.find((c) => c.id === e.childId)!;
+                      const child = children.find((c) => c.id === e.childId);
                       const kind = SCHOOL_KIND_LABEL[e.kind];
-                      const hasPlan = templates.some((t) => t.title === `Estudar: ${e.title}` && !t.archived);
+                      const planned = hasPlan(e);
+                      if (!child) return null;
                       return (
                         <div key={e.id} className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-ink bg-card p-3">
                           <IconTile name={kind.icon} tone={e.kind === "exam" ? "orange" : e.kind === "assignment" ? "blue" : "lilac"} size="sm" />
@@ -107,17 +99,31 @@ export default function AgendaPage() {
                           </div>
                           <ChildAvatar child={child} size="sm" />
                           <Badge variant={e.source === "fiap" ? "default" : "outline"}>{e.source === "fiap" ? "FIAP School" : "Manual"}</Badge>
-                          {e.kind === "exam" && date >= todayIso() && (
+                          {e.source === "manual" && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Editar ${e.title}`}
+                                onClick={() => setForm({ id: e.id, childId: e.childId, kind: e.kind, title: e.title, subject: e.subject ?? "", date: e.date, time: e.time ?? "" })}
+                              >
+                                <Pencil />
+                              </Button>
+                              <Button variant="ghost" size="icon" aria-label={`Excluir ${e.title}`} onClick={() => setRemoving({ id: e.id, title: e.title })}>
+                                <Trash2 />
+                              </Button>
+                            </>
+                          )}
+                          {e.kind === "exam" && date >= todayIso() && (canPlan || planned) && (
                             <Button
                               size="sm"
-                              variant={hasPlan ? "ghost" : "outline"}
-                              disabled={hasPlan}
-                              onClick={() => {
-                                studyPlan(e.id);
-                                toast.success(`Plano de estudo criado para ${child.name}: 20 min por dia até a prova`);
+                              variant={planned ? "ghost" : "outline"}
+                              disabled={planned}
+                              onClick={async () => {
+                                if (await createStudyPlan(e)) toast.success(`Plano de estudo criado para ${child.name}: 20 min por dia até a prova`);
                               }}
                             >
-                              <Sparkles /> {hasPlan ? "Plano criado" : "Criar plano de estudo"}
+                              <Sparkles /> {planned ? "Plano criado" : "Criar plano de estudo"}
                             </Button>
                           )}
                         </div>
@@ -125,20 +131,17 @@ export default function AgendaPage() {
                     })}
                     {dayTasks.length > 0 && (
                       <ul className="flex flex-wrap gap-1.5" aria-label="Tarefas de casa">
-                        {dayTasks
-                          .map((o) => ({ o, t: templates.find((t) => t.id === o.templateId)! }))
-                          .filter(({ t }) => t && !t.archived)
-                          .sort((a, b) => a.t.time.localeCompare(b.t.time))
-                          .map(({ o, t }) => {
-                            const child = children.find((c) => c.id === o.childId)!;
-                            return (
-                              <li key={o.id} className={cn("flex items-center gap-1.5 rounded-full border-2 border-ink/25 bg-card py-0.5 pr-1 pl-2.5 text-sm", o.status === "completed" && "bg-leaf-soft")}>
-                                <AppIcon name={t.icon} className="size-4" /> {t.time} {t.title}
-                                <span className="sr-only">· {child.name}</span><ChildAvatar child={child} size="sm" className="size-6 [&_svg]:size-3" />
-                                {o.status === "completed" && <Check aria-label="feita" className="size-4 text-leaf" strokeWidth={3} />}
-                              </li>
-                            );
-                          })}
+                        {dayTasks.map((t) => {
+                          const child = children.find((c) => c.id === t.childId);
+                          if (!child) return null;
+                          return (
+                            <li key={t.id} className={cn("flex items-center gap-1.5 rounded-full border-2 border-ink/25 bg-card py-0.5 pr-1 pl-2.5 text-sm", t.done && "bg-leaf-soft")}>
+                              <AppIcon name={t.icon} className="size-4" /> {t.time} {t.title}
+                              <span className="sr-only">· {child.name}</span><ChildAvatar child={child} size="sm" className="size-6 [&_svg]:size-3" />
+                              {t.done && <Check aria-label="feita" className="size-4 text-leaf" strokeWidth={3} />}
+                            </li>
+                          );
+                        })}
                       </ul>
                     )}
                   </div>
@@ -152,8 +155,8 @@ export default function AgendaPage() {
       <Dialog open={form !== null} onOpenChange={(o) => !o && setForm(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Adicionar à agenda escolar</DialogTitle>
-            <DialogDescription>Para o que ainda não vem da FIAP School.</DialogDescription>
+            <DialogTitle>{form?.id ? "Editar compromisso" : "Adicionar à agenda escolar"}</DialogTitle>
+            <DialogDescription>{form?.id ? "Só compromissos adicionados por você podem ser editados." : "Para o que ainda não vem da FIAP School."}</DialogDescription>
           </DialogHeader>
           {form && (
             <div className="flex flex-col gap-4">
@@ -164,6 +167,7 @@ export default function AgendaPage() {
                 onChange={(v) => setForm({ ...form, kind: v as SchoolEventKind })}
                 options={(Object.keys(SCHOOL_KIND_LABEL) as SchoolEventKind[]).map((k) => ({ value: k, label: SCHOOL_KIND_LABEL[k].label, icon: <AppIcon name={SCHOOL_KIND_LABEL[k].icon} /> }))}
               />
+              {!form.id && (
               <OptionCards
                 label="Filho"
                 columns={3}
@@ -171,6 +175,7 @@ export default function AgendaPage() {
                 onChange={(v) => setForm({ ...form, childId: v as string })}
                 options={children.map((c) => ({ value: c.id, label: c.name, icon: <AppIcon name={c.avatar} /> }))}
               />
+              )}
               <div className="grid gap-1.5">
                 <Label htmlFor="ev-titulo">Título</Label>
                 <Input id="ev-titulo" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Ex.: Prova de Inglês" />
@@ -194,14 +199,39 @@ export default function AgendaPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setForm(null)}>Cancelar</Button>
             <Button
-              onClick={() => {
+              onClick={async () => {
                 if (!form?.title.trim()) return toast.error("Dê um título");
-                addEvent({ childId: form.childId, kind: form.kind, title: form.title, subject: form.subject, date: form.date, time: form.time, source: "manual" });
-                toast.success("Adicionado à linha do tempo");
+                const { id, childId, ...fields } = form;
+                if (!(await (id ? update(id, fields) : add({ childId, ...fields })))) return;
+                toast.success(id ? "Compromisso atualizado" : "Adicionado à linha do tempo");
                 setForm(null);
               }}
             >
               Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={removing !== null} onOpenChange={(o) => !o && setRemoving(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Excluir da agenda?</DialogTitle>
+            <DialogDescription>
+              &ldquo;{removing?.title}&rdquo; sai da agenda e os avisos dele também. Não dá para desfazer.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRemoving(null)}>Cancelar</Button>
+            <Button
+              variant="destructive"
+              onClick={async () => {
+                if (!removing || !(await remove(removing.id))) return;
+                toast.success("Removido da agenda");
+                setRemoving(null);
+              }}
+            >
+              Excluir
             </Button>
           </DialogFooter>
         </DialogContent>

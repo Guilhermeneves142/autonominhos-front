@@ -1,14 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { CheckCheck, CircleCheck, ClipboardList, Gift, Hand, Hourglass, Mail, School, Star, type LucideIcon } from "lucide-react";
 import type { NotificationKind } from "@app/domain";
 import { PageHeader } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { useApp } from "@/lib/store";
-import { daysUntil, relativeTime, todayIso, useApprovalQueue } from "@/lib/selectors";
+import { useNotifications } from "@/lib/data/notifications";
+import { relativeTime } from "@/lib/selectors";
 import { cn } from "@/lib/utils";
 
 const KIND: Record<NotificationKind, { icon: LucideIcon; label: string; tone: string }> = {
@@ -22,22 +22,8 @@ const KIND: Record<NotificationKind, { icon: LucideIcon; label: string; tone: st
 };
 
 export default function NotificationsPage() {
-  const notifications = useApp((s) => s.notifications);
-  const markRead = useApp((s) => s.markRead);
-  const occurrences = useApp((s) => s.occurrences);
-  const events = useApp((s) => s.schoolEvents);
-  const helpRequests = useApp((s) => s.helpRequests);
-  const queue = useApprovalQueue();
+  const { items, loading, error, markRead, loadMore, digest } = useNotifications();
   const [settings, setSettings] = useState({ summary: true, help: true, school: true, submitted: false });
-
-  const digest = useMemo(() => {
-    const today = todayIso();
-    return {
-      done: occurrences.filter((o) => o.date === today && o.status === "completed").length,
-      events: events.filter((e) => daysUntil(e.date) > 0 && daysUntil(e.date) <= 2).length,
-      help: helpRequests.filter((h) => !h.acknowledgedBy).length,
-    };
-  }, [occurrences, events, helpRequests]);
 
   return (
     <>
@@ -53,7 +39,10 @@ export default function NotificationsPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <ul className="flex flex-col gap-2" aria-live="polite">
-          {notifications.map((n) => (
+          {error && <li role="alert" className="rounded-xl border-2 border-ink bg-orange-soft p-3 font-semibold">{error}</li>}
+          {loading && <li className="text-muted-foreground" aria-busy="true">Carregando…</li>}
+          {!loading && !error && !items.length && <li className="text-muted-foreground">Nenhum aviso por aqui.</li>}
+          {items.map((n) => (
             <li key={n.id}>
               <button
                 type="button"
@@ -75,6 +64,11 @@ export default function NotificationsPage() {
               </button>
             </li>
           ))}
+          {loadMore && (
+            <li>
+              <Button variant="outline" onClick={loadMore}>Ver avisos anteriores</Button>
+            </li>
+          )}
         </ul>
 
         <div className="flex flex-col gap-4">
@@ -86,9 +80,9 @@ export default function NotificationsPage() {
             <CardContent>
               <ul className="flex flex-col gap-2 text-base [&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_svg]:size-4.5 [&_svg]:shrink-0">
                 <li><CircleCheck aria-hidden /> {digest.done} tarefas feitas hoje</li>
-                <li><Hourglass aria-hidden /> {queue.length} esperando sua confirmação</li>
+                <li><Hourglass aria-hidden /> {digest.pending} esperando sua confirmação</li>
                 <li><School aria-hidden /> {digest.events} compromisso(s) da escola nos próximos 2 dias</li>
-                <li><Hand aria-hidden /> {digest.help} pedido(s) de ajuda em aberto</li>
+                {digest.help !== null && <li><Hand aria-hidden /> {digest.help} pedido(s) de ajuda em aberto</li>}
               </ul>
             </CardContent>
           </Card>

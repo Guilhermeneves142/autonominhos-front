@@ -11,3 +11,9 @@ pnpm dev:web      # na raiz do monorepo → http://localhost:3000
 - Tema: `src/app/globals.css` + `src/app/tokens.css` (**gerado** de `packages/tokens`, não editar).
 
 Regras e visão geral: [CLAUDE.md](../../CLAUDE.md) · [Design System](../../docs/07-design-system.md).
+
+## Ligar a Web à API
+
+Copie `.env.example` para `.env.local`, suba o `autonominhos-back` (porta 3333, com `pnpm db:seed`) e rode `pnpm dev:web`.
+Com a variável definida, login, agenda escolar e notificações usam a API; as demais telas seguem com os dados de demonstração.
+Sem ela, tudo roda em modo demo.
