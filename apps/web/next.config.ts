@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   experimental: { agentUpgrade: false },
 
   // Pacotes do monorepo publicados como TypeScript fonte (Clean Architecture)
-  transpilePackages: ["@app/domain", "@app/store", "@app/tokens"],
+  transpilePackages: ["@app/api", "@app/domain", "@app/store", "@app/tokens"],
   turbopack: {
     rules: {
       "*.css": {

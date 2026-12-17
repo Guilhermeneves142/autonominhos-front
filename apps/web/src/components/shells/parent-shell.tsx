@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   CalendarDays,
@@ -20,6 +21,8 @@ import { GuardianAvatar } from "@/components/app/bits";
 import { Logo } from "@/components/app/logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { apiEnabled, hasSession, signOut } from "@/lib/api/client";
+import { useUnreadCount } from "@/lib/data/notifications";
 import { useApp } from "@/lib/store";
 import { useApplyPreferences, usePreferences } from "@/lib/a11y";
 import { cn } from "@/lib/utils";
@@ -38,7 +41,7 @@ const NAV = [
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const queue = useApp((s) => s.occurrences.filter((o) => o.status === "submitted").length);
-  const unread = useApp((s) => s.notifications.filter((n) => !n.read).length + s.helpRequests.filter((h) => !h.acknowledgedBy).length);
+  const unread = useUnreadCount();
   return (
     <nav aria-label="Área dos pais" className="flex flex-col gap-1">
       {NAV.map(({ href, label, icon: Icon, badge }) => {
@@ -72,8 +75,18 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function ParentShell({ children }: { children: React.ReactNode }) {
+export function ParentShell(props: { children: React.ReactNode }) {
   const router = useRouter();
+  const blocked = apiEnabled && !hasSession();
+  useEffect(() => {
+    if (blocked) router.replace("/login");
+  }, [blocked, router]);
+  return blocked ? null : <Shell {...props} />;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const guardian = useApp((s) => s.guardians.find((g) => g.id === s.currentGuardianId)!);
   const familyName = useApp((s) => s.family.name);
   const prefs = usePreferences(guardian.id);
@@ -91,7 +104,15 @@ export function ParentShell({ children }: { children: React.ReactNode }) {
           <p className="truncate font-bold">{guardian.name}</p>
           <p className="truncate text-xs text-muted-foreground">{familyName}</p>
         </div>
-        <Button variant="ghost" size="icon" aria-label="Sair" onClick={() => router.push("/")}>
+        <Button variant="ghost" size="icon" aria-label="Sair"
+          onClick={async () => {
+            if (apiEnabled) {
+              await signOut();
+              queryClient.clear();
+            }
+            router.push("/");
+          }}
+        >
           <LogOut />
         </Button>
       </div>

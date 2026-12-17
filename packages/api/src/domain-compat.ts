@@ -18,9 +18,6 @@ export type ContractMatchesDomain = [
   Assert<Equal<Schemas['Task']['period'], Period>>,
   Assert<Equal<Schemas['Task']['category'], Category>>,
   Assert<Equal<Schemas['Task']['confirmationLevel'], ConfirmationLevel>>,
-  // Os módulos de escola e notificações acrescentam as suas quando existirem:
-  //   Assert<Equal<Schemas['SchoolEvent']['kind'], SchoolEventKind>>,
-  //   Assert<Equal<Schemas['Notificacao']['kind'], NotificationKind>>,
+  Assert<Equal<Schemas['SchoolEvent']['kind'], SchoolEventKind>>,
+  Assert<Equal<Schemas['Notification']['kind'], NotificationKind>>,
 ];
-
-export type _Unused = SchoolEventKind | NotificationKind;

@@ -56,6 +56,8 @@ export interface AppState extends AppData {
   inviteGuardian: (name: string, email: string) => void;
   pairDevice: (childId: string) => string;
   addSchoolEvent: (e: Omit<SchoolEvent, "id">) => void;
+  updateSchoolEvent: (id: string, patch: Partial<Omit<SchoolEvent, "id" | "childId" | "source">>) => void;
+  removeSchoolEvent: (id: string) => void;
   syncFiapSchool: () => number;
   createStudyPlan: (eventId: string) => void;
   markRead: (notificationId?: string) => void;
@@ -268,6 +270,18 @@ export const useApp = create<AppState>()(
         addSchoolEvent: (e) => {
           set((s) => ({ schoolEvents: [...s.schoolEvents, { ...e, id: uid("se") }] }));
           audit(`Adicionou "${e.title}" à agenda de ${childName(e.childId)}`);
+        },
+        updateSchoolEvent: (id, patch) => {
+          const ev = get().schoolEvents.find((e) => e.id === id);
+          if (!ev || ev.source === "fiap") return; // o que vem da escola é somente leitura
+          set((s) => ({ schoolEvents: s.schoolEvents.map((e) => (e.id === id ? { ...e, ...patch } : e)) }));
+          audit(`Editou "${ev.title}" na agenda de ${childName(ev.childId)}`);
+        },
+        removeSchoolEvent: (id) => {
+          const ev = get().schoolEvents.find((e) => e.id === id);
+          if (!ev || ev.source === "fiap") return;
+          set((s) => ({ schoolEvents: s.schoolEvents.filter((e) => e.id !== id) }));
+          audit(`Removeu "${ev.title}" da agenda de ${childName(ev.childId)}`);
         },
         syncFiapSchool: () => {
           const today = new Date();
