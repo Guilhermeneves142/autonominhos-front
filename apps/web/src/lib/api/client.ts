@@ -38,20 +38,28 @@ function refreshSession() {
   return refreshing;
 }
 
+// Recarga completa de propósito: descarta o cache da sessão que expirou.
+function backToLogin() {
+  clearSession();
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.assign("/login");
+}
+
 const fetchWithRefresh = async (input: RequestInfo | URL, init?: RequestInit) => {
   const request = new Request(input, init);
   const retry = request.clone();
   const response = await fetch(request);
-  if (response.status !== 401 || !hasSession()) return response;
-  const tokens = await refreshSession();
+  if (response.status !== 401) return response;
+  const tokens = hasSession() ? await refreshSession() : null;
   if (!tokens) {
-    // Recarga completa de propósito: descarta o cache da sessão que expirou.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/login");
+    backToLogin();
     return response;
   }
   retry.headers.set("Authorization", `Bearer ${tokens.accessToken}`);
-  return fetch(retry);
+  const second = await fetch(retry);
+  // Token renovado e ainda recusado (ex.: a conta deixou de existir): não adianta insistir.
+  if (second.status === 401) backToLogin();
+  return second;
 };
 
 export const api: ApiClient = createApiClient({
