@@ -1,0 +1,30 @@
+{
+  "name": "@app/voice-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "scripts": {
+    "chat": "tsx --env-file-if-exists=.env src/cli.ts",
+    "start": "tsx src/server.ts",
+    "serve": "tsx --env-file-if-exists=.env src/server.ts",
+    "eval": "tsx --env-file-if-exists=.env src/evals.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "quickjs-emscripten": "^0.32.0",
+    "tsx": "^4.19.0"
+  }
+}

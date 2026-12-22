@@ -19,6 +19,7 @@ arquitetura tem uma ADR, e cada requisito do briefing aponta para a decisão que
 | [05-dominio.md](05-dominio.md) | Entidades, máquina de estados da tarefa, regras de pontos e habilidades, esquema do banco |
 | [06-matriz-requisitos.md](06-matriz-requisitos.md) | Requisito → decisão (ADR) → módulo → como testar → onde mostrar no vídeo |
 | [07-design-system.md](07-design-system.md) | Design System "Caderno": tokens, tipografia, ícones, componentes, regras |
+| [08-plano-agente-de-voz.md](08-plano-agente-de-voz.md) | Plano do agente de voz para pessoas cegas (Code Mode, ADR-0023) |
 | [adr/](adr/) | Architecture Decision Records (0001–0021) |
 | [referencias.md](referencias.md) | Todas as fontes consultadas, com links |
 
