@@ -10,15 +10,19 @@ import {
   type IconName,
   type Preferences,
   type SchoolEvent,
+  type SchoolEventKind,
+  type SchoolSyncEntry,
   type TaskTemplate,
   addDays,
   balance,
   canRedeem,
   createSeed,
+  diffSchoolSync,
   hasEntryFor,
   isoDate,
   nextStatus,
   startOfWeek,
+  studyWeekdays,
   DEFAULT_PREFERENCES,
 } from "@app/domain";
 
@@ -29,6 +33,8 @@ export interface AppState extends AppData {
   seedDate: string;
   currentGuardianId: string;
   activeChildId: string | null;
+  /** Quantas vezes a FIAP School simulada já foi sincronizada (ver `simulatedSchool`). */
+  fiapSyncs: number;
 
   reset: () => void;
   setActiveChild: (childId: string | null) => void;
@@ -58,15 +64,35 @@ export interface AppState extends AppData {
   addSchoolEvent: (e: Omit<SchoolEvent, "id">) => void;
   updateSchoolEvent: (id: string, patch: Partial<Omit<SchoolEvent, "id" | "childId" | "source">>) => void;
   removeSchoolEvent: (id: string) => void;
-  syncFiapSchool: () => number;
-  createStudyPlan: (eventId: string) => void;
+  syncFiapSchool: () => { created: number; updated: number; cancelled: number };
+  createStudyPlan: (eventId: string) => boolean;
   markRead: (notificationId?: string) => void;
   setPreferences: (ownerId: string, prefs: Partial<Preferences>) => void;
 }
 
 function freshSeed() {
   const today = new Date();
-  return { ...createSeed(today), seedDate: isoDate(today) };
+  return { ...createSeed(today), seedDate: isoDate(today), fiapSyncs: 0 };
+}
+
+const SCHOOL_NOTICE: Record<SchoolEventKind, { created: string; moved: string; cancelled: string }> = {
+  exam: { created: "Nova prova na agenda", moved: "Prova remarcada", cancelled: "Prova cancelada" },
+  assignment: { created: "Nova entrega na agenda", moved: "Entrega remarcada", cancelled: "Entrega cancelada" },
+  event: { created: "Novo evento na agenda", moved: "Evento remarcado", cancelled: "Evento cancelado" },
+};
+const dayMonth = (iso: string) => iso.slice(5).split("-").reverse().join("/");
+
+/**
+ * A FIAP School da demonstração, em três atos: a 1ª sincronização traz dois compromissos,
+ * a 2ª remarca a prova e a 3ª cancela o trabalho. Da 4ª em diante, nada muda.
+ */
+function simulatedSchool(children: Child[], syncs: number): SchoolSyncEntry[] {
+  const today = new Date();
+  const [first, second = first] = children;
+  return [
+    { id: "se_fiap_por", childId: first.id, kind: "assignment", title: "Trabalho de Português", subject: "Leitura de fábulas", date: isoDate(addDays(today, 3)), time: "07:30", cancelled: syncs >= 2 },
+    { id: "se_fiap_geo", childId: second.id, kind: "exam", title: "Prova de Geografia", subject: "Relevo brasileiro", date: isoDate(addDays(today, syncs >= 1 ? 7 : 5)), time: "08:00" },
+  ];
 }
 
 /**
@@ -122,6 +148,18 @@ export const useApp = create<AppState>()(
         }
         set((s) => ({ occurrences: [...s.occurrences, ...fresh] }));
       };
+
+      /** Encerra o plano de estudo do compromisso. Devolve false se não havia plano valendo. */
+      const endPlan = (event: SchoolEvent) => {
+        const task = get().templates.find((t) => t.id === event.studyTaskId && !t.archived);
+        if (task) get().archiveTemplate(task.id);
+        return task !== undefined;
+      };
+      const dropEvent = (id: string) =>
+        set((s) => ({
+          schoolEvents: s.schoolEvents.filter((e) => e.id !== id),
+          notifications: s.notifications.filter((n) => n.refId !== id),
+        }));
 
       return {
         ...freshSeed(),
@@ -275,29 +313,49 @@ export const useApp = create<AppState>()(
           const ev = get().schoolEvents.find((e) => e.id === id);
           if (!ev || ev.source === "fiap") return; // o que vem da escola é somente leitura
           set((s) => ({ schoolEvents: s.schoolEvents.map((e) => (e.id === id ? { ...e, ...patch } : e)) }));
+          if ((patch.date && patch.date !== ev.date) || (patch.kind && patch.kind !== "exam")) endPlan(ev);
           audit(`Editou "${ev.title}" na agenda de ${childName(ev.childId)}`);
         },
         removeSchoolEvent: (id) => {
           const ev = get().schoolEvents.find((e) => e.id === id);
           if (!ev || ev.source === "fiap") return;
-          set((s) => ({ schoolEvents: s.schoolEvents.filter((e) => e.id !== id) }));
+          endPlan(ev);
+          dropEvent(id);
           audit(`Removeu "${ev.title}" da agenda de ${childName(ev.childId)}`);
         },
         syncFiapSchool: () => {
-          const today = new Date();
           const s = get();
-          const candidates: SchoolEvent[] = [
-            { id: uid("se"), childId: s.children[0].id, kind: "assignment", title: "Trabalho de Português", subject: "Leitura de fábulas", date: isoDate(addDays(today, 3)), time: "07:30", source: "fiap" },
-            { id: uid("se"), childId: s.children[1]?.id ?? s.children[0].id, kind: "exam", title: "Prova de Geografia", subject: "Relevo brasileiro", date: isoDate(addDays(today, 5)), time: "08:00", source: "fiap" },
-          ];
-          const incoming = candidates.filter((e) => !s.schoolEvents.some((x) => x.title === e.title && x.childId === e.childId));
-          set({ schoolEvents: [...s.schoolEvents, ...incoming] });
-          incoming.forEach((e) => notify({ kind: "school", title: `Nova ${e.kind} na agenda`, body: `${childName(e.childId)} · ${e.title}`, childId: e.childId }));
-          return incoming.length;
+          const { created, updated, cancelled } = diffSchoolSync(s.schoolEvents, simulatedSchool(s.children, s.fiapSyncs ?? 0), isoDate(new Date()));
+          const changed = new Map(updated.map(({ after }) => [after.id, after]));
+          set({
+            fiapSyncs: (s.fiapSyncs ?? 0) + 1,
+            schoolEvents: [...s.schoolEvents.map((e) => changed.get(e.id) ?? e), ...created],
+          });
+          for (const e of created) {
+            notify({ kind: "school", title: SCHOOL_NOTICE[e.kind].created, body: `${childName(e.childId)} · ${e.title}`, childId: e.childId, refId: e.id });
+          }
+          for (const { before, after } of updated) {
+            const planEnded = before.date !== after.date && endPlan(before);
+            if (before.date === after.date && before.time === after.time) continue;
+            notify({
+              kind: "school",
+              title: SCHOOL_NOTICE[after.kind].moved,
+              body: `${childName(after.childId)} · ${after.title}: agora em ${dayMonth(after.date)} às ${after.time}.${planEnded ? " O plano de estudo terminou; dá para criar outro na agenda." : ""}`,
+              childId: after.childId,
+              refId: after.id,
+            });
+          }
+          for (const e of cancelled) {
+            endPlan(e);
+            dropEvent(e.id);
+            notify({ kind: "school", title: SCHOOL_NOTICE[e.kind].cancelled, body: `${childName(e.childId)} · ${e.title}, que seria em ${dayMonth(e.date)}, saiu da agenda.`, childId: e.childId });
+          }
+          return { created: created.length, updated: updated.length, cancelled: cancelled.length };
         },
         createStudyPlan: (eventId) => {
           const ev = get().schoolEvents.find((e) => e.id === eventId);
-          if (!ev) return;
+          const today = isoDate(new Date());
+          if (!ev || ev.kind !== "exam" || ev.date <= today) return false;
           get().upsertTemplate({
             title: `Estudar: ${ev.title}`,
             icon: "Brain",
@@ -307,7 +365,7 @@ export const useApp = create<AppState>()(
               { id: "s2", label: "Fazer 5 exercícios" },
               { id: "s3", label: "Explicar para alguém em voz alta" },
             ],
-            weekdays: [0, 1, 2, 3, 4, 5, 6],
+            weekdays: studyWeekdays(today, ev.date),
             period: "afternoon",
             time: "17:30",
             estimatedMinutes: 20,
@@ -316,6 +374,9 @@ export const useApp = create<AppState>()(
             skillId: "sk_estudo",
             childIds: [ev.childId],
           });
+          const studyTaskId = get().templates.at(-1)!.id; // upsertTemplate acrescenta no fim
+          set((s) => ({ schoolEvents: s.schoolEvents.map((e) => (e.id === eventId ? { ...e, studyTaskId } : e)) }));
+          return true;
         },
         markRead: (notificationId) =>
           set((s) => ({ notifications: s.notifications.map((n) => (!notificationId || n.id === notificationId ? { ...n, read: true } : n)) })),

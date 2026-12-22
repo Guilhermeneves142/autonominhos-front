@@ -3,8 +3,10 @@ import {
   balance,
   canRedeem,
   createSeed,
+  diffSchoolSync,
   masteryFor,
   nextStatus,
+  studyWeekdays,
   suggestsAutonomy,
   InvalidTransitionError,
 } from "./index";
@@ -58,5 +60,51 @@ describe("dados de exemplo", () => {
     const seed = createSeed(new Date("2026-12-03T18:00:00"));
     expect(seed.occurrences.some((o) => o.status === "submitted")).toBe(true);
     for (const c of seed.children) expect(balance(seed.points, c.id)).toBeGreaterThan(0);
+  });
+});
+
+describe("plano de estudo", () => {
+  it("perto da prova, só os dias até a véspera", () => {
+    // 09/12/2026 é quarta; a prova é no sábado.
+    expect(studyWeekdays("2026-12-09", "2026-12-12")).toEqual([3, 4, 5]);
+    expect(studyWeekdays("2026-12-11", "2026-12-14")).toEqual([0, 5, 6]);
+  });
+  it("com uma semana ou mais, todos os dias", () => {
+    expect(studyWeekdays("2026-12-09", "2027-01-20")).toHaveLength(7);
+  });
+  it("no dia da prova não sobra dia para estudar", () => {
+    expect(studyWeekdays("2026-12-09", "2026-12-09")).toEqual([]);
+  });
+});
+
+describe("mudanças vindas da escola", () => {
+  const today = "2026-12-09";
+  const entry = { id: "x1", childId: "c1", kind: "exam" as const, title: "Prova", subject: "Relevo", date: "2026-12-14", time: "08:00" };
+  const stored = { ...entry, source: "fiap" as const, studyTaskId: "t1" };
+
+  it("repetir não muda nada", () => {
+    expect(diffSchoolSync([stored], [entry], today)).toEqual({ created: [], updated: [], cancelled: [] });
+  });
+  it("traz o novo e atualiza o remarcado sem perder o vínculo do plano", () => {
+    const { created, updated } = diffSchoolSync([stored], [{ ...entry, date: "2026-12-16" }, { ...entry, id: "x2" }], today);
+    expect(created.map((e) => e.id)).toEqual(["x2"]);
+    expect(updated[0].after).toMatchObject({ id: "x1", date: "2026-12-16", studyTaskId: "t1" });
+  });
+  it("cancela só o que a escola disse que cancelou, e nunca o que já passou", () => {
+    expect(diffSchoolSync([stored], [], today).cancelled).toEqual([]);
+    expect(diffSchoolSync([stored], [{ ...entry, cancelled: true }], today).cancelled).toEqual([stored]);
+    expect(diffSchoolSync([stored], [{ ...entry, cancelled: true }], "2026-12-15").cancelled).toEqual([]);
+  });
+  it("não mexe no que a família cadastrou", () => {
+    const manual = { ...stored, source: "manual" as const };
+    expect(diffSchoolSync([manual], [{ ...entry, cancelled: true }], today).cancelled).toEqual([]);
+  });
+});
+
+describe("aviso de escola na demonstração", () => {
+  it("aponta para um compromisso que existe", () => {
+    const seed = createSeed(new Date(2026, 11, 9));
+    const notice = seed.notifications.find((n) => n.kind === "school");
+    expect(seed.schoolEvents.some((e) => e.id === notice?.refId)).toBe(true);
   });
 });

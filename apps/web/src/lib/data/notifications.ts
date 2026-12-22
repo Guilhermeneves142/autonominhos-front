@@ -98,7 +98,7 @@ function useApiNotifications(): NotificationsData {
   });
 
   const items: AppNotification[] = (list.data?.pages ?? []).flatMap((page) =>
-    page.items.map((n) => ({ ...n, childId: n.childId ?? undefined })),
+    page.items.map((n) => ({ ...n, childId: n.childId ?? undefined, refId: n.refId ?? undefined })),
   );
 
   return {

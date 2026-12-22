@@ -211,7 +211,7 @@ export function createSeed(today: Date = new Date()): AppData {
   const ago = (min: number) => new Date(today.getTime() - min * 60000).toISOString();
   const notifications: AppNotification[] = [
     { id: id("n"), kind: "submitted", title: "4 tarefas aguardando você", body: "Lia, Theo e Bia enviaram tarefas para confirmar.", at: ago(20), read: false },
-    { id: id("n"), kind: "school", title: "Prova de Matemática em 2 dias", body: "Theo · Frações. Que tal um plano de estudo?", at: ago(90), read: false, childId: T },
+    { id: id("n"), kind: "school", title: "Prova de Matemática em 2 dias", body: "Theo · Frações. Que tal um plano de estudo?", at: ago(90), read: false, childId: T, refId: schoolEvents[0].id },
     { id: id("n"), kind: "redemption", title: "Bia trocou pontos", body: "Noite de jogos · combinar um dia com ela.", at: ago(60 * 20), read: true, childId: B },
     { id: id("n"), kind: "achievement", title: "Theo subiu de nível", body: "Organização: agora é \"Consigo sozinho\". Que tal deixar a mochila no modo \"Confio em você\"?", at: ago(60 * 26), read: true, childId: T },
     { id: id("n"), kind: "summary", title: "Resumo de ontem", body: "11 tarefas feitas, 1 pedido de ajuda, 2 eventos da escola nesta semana.", at: ago(60 * 14), read: true },
