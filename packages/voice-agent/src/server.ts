@@ -19,9 +19,27 @@ const API = process.env.API_URL ?? 'http://localhost:3333';
 const PORT = Number(process.env.PORT ?? 3334);
 const ORIGINS = (process.env.CORS_ORIGINS ?? 'http://localhost:3000').split(',');
 const TTL_MS = 30 * 60_000;
-const catalog = buildCatalog(
-  JSON.parse(readFileSync(new URL(process.env.OPENAPI_PATH ?? '../../../../autonominhos-back/openapi.json', import.meta.url), 'utf8')),
-);
+const catalog = buildCatalog(await loadSpec());
+
+/**
+ * O contrato vem da própria API (/docs-json): assim o agente roda sem o repositório do back ao lado e
+ * enxerga as rotas que a API no ar tem de verdade. `OPENAPI_PATH` troca por um arquivo.
+ */
+async function loadSpec(): Promise<Record<string, unknown>> {
+  if (process.env.OPENAPI_PATH) return JSON.parse(readFileSync(process.env.OPENAPI_PATH, 'utf8'));
+  const url = API.replace(/\/$/, '') + '/docs-json';
+  // A API pode estar acordando (hospedagem gratuita): tenta por cerca de um minuto.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.json()) as Record<string, unknown>;
+    } catch (e) {
+      if (attempt >= 12) throw new Error(`Não consegui ler o contrato em ${url}: ${e instanceof Error ? e.message : e}`);
+      await new Promise((done) => setTimeout(done, 5_000));
+    }
+  }
+}
 
 const sessions = new Map<string, { conversation: Conversation; lastUsed: number; userName: string; role: string }>();
 setInterval(() => {
