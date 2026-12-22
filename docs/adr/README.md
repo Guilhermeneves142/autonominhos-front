@@ -28,3 +28,4 @@ editada: se a decisão mudar, cria-se uma nova ADR que **substitui** a anterior.
 | [0021](0021-login-tokens-e-user-info.md) | Login devolve só tokens; dados do usuário em `GET /auth/me` | Aceita |
 | [0022](0022-codigo-em-ingles.md) | Código em inglês; só o texto da interface em pt-BR | Aceita |
 | [0023](0023-agente-de-voz-code-mode.md) | Agente de voz autônomo em Code Mode (acessibilidade para cegos) | Proposta |
+| [0024](0024-plano-de-estudo-e-mudancas-da-escola.md) | Plano de estudo ligado à prova; escola remarca e cancela | Aceita |

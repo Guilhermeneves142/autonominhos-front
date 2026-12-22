@@ -9,6 +9,7 @@ import type {
   TaskOccurrence,
   TaskStatus,
   TaskTemplate,
+  Weekday,
 } from "./types";
 
 // ---------- Máquina de estados da ocorrência ----------
@@ -161,6 +162,45 @@ export function buildTimeline(
   });
 }
 
+// ---------- Agenda escolar (P07) ----------
+
+/**
+ * Dias da semana do plano de estudo: de hoje até a véspera da prova (ADR-0011).
+ * Mesma regra de `studyWeekdays` no autonominhos-back.
+ */
+export function studyWeekdays(today: string, examDay: string): Weekday[] {
+  const days = new Set<Weekday>();
+  for (let d = today; d < examDay && days.size < 7; d = addIsoDays(d, 1)) {
+    days.add(new Date(`${d}T00:00:00Z`).getUTCDay() as Weekday);
+  }
+  return [...days].sort((a, b) => a - b);
+}
+
+/** Compromisso como a escola manda. O cancelamento vem dito; sumir da lista não cancela. */
+export type SchoolSyncEntry = Omit<SchoolEvent, "source" | "studyTaskId"> & { cancelled?: boolean };
+
+export interface SchoolSyncChanges {
+  created: SchoolEvent[];
+  updated: { before: SchoolEvent; after: SchoolEvent }[];
+  cancelled: SchoolEvent[];
+}
+
+/** Compara a agenda com o que veio da escola. Só mexe em compromissos da escola que ela citou. */
+export function diffSchoolSync(events: SchoolEvent[], entries: SchoolSyncEntry[], today: string): SchoolSyncChanges {
+  const changes: SchoolSyncChanges = { created: [], updated: [], cancelled: [] };
+  for (const { cancelled, ...entry } of entries) {
+    const before = events.find((e) => e.id === entry.id && e.source === "fiap");
+    if (cancelled) {
+      if (before && before.date >= today) changes.cancelled.push(before);
+    } else if (!before) {
+      changes.created.push({ ...entry, source: "fiap" });
+    } else if ((["kind", "title", "subject", "date", "time"] as const).some((k) => before[k] !== entry[k])) {
+      changes.updated.push({ before, after: { ...before, ...entry } });
+    }
+  }
+  return changes;
+}
+
 // ---------- Acessibilidade ----------
 
 /** A01: 4 níveis, multiplicando a escala do sistema (100% = o que o usuário configurou). */
@@ -179,6 +219,13 @@ export function addDays(d: Date, days: number): Date {
   const copy = new Date(d);
   copy.setDate(copy.getDate() + days);
   return copy;
+}
+
+/** Soma dias a uma data civil "YYYY-MM-DD", sem passar pelo fuso do aparelho. */
+export function addIsoDays(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
 }
 
 /** Segunda-feira da semana de `d`. */

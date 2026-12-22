@@ -75,12 +75,22 @@ export const api: ApiClient = createApiClient({
   fetch: fetchWithRefresh,
 });
 
+/** Erro respondido pela API: a mensagem já vem em pt-BR. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+  }
+}
+
 /** Desembrulha a resposta: devolve os dados ou lança a mensagem da API (já em pt-BR). */
-export async function unwrap<T>(call: Promise<{ data?: T; error?: { message: string } }>): Promise<T> {
+export async function unwrap<T>(call: Promise<{ data?: T; error?: { message: string; statusCode?: number } }>): Promise<T> {
   const { data, error } = await call.catch(() => {
     throw new Error("Não consegui falar com o servidor. Confira se a API está no ar.");
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new ApiError(error.message, error.statusCode);
   return data as T;
 }
 

@@ -538,6 +538,23 @@ export type paths = {
         patch: operations["SchoolEventsController_update"];
         trace?: never;
     };
+    "/school-events/{id}/study-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Creates the study plan of an exam: a daily task until the day before */
+        post: operations["SchoolEventsController_createStudyPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/school-events/sync": {
         parameters: {
             query?: never;
@@ -547,7 +564,7 @@ export type paths = {
         };
         get?: never;
         put?: never;
-        /** Imports the FIAP School calendar (simulated; does not duplicate) */
+        /** Syncs the FIAP School calendar (simulated): adds, reschedules and cancels */
         post: operations["SchoolEventsController_sync"];
         delete?: never;
         options?: never;
@@ -837,6 +854,8 @@ export type components = {
             kind: "exam" | "assignment" | "event";
             /** @enum {string} */
             source: "manual" | "fiap";
+            /** Format: uuid */
+            studyTaskId: string | null;
             subject: string | null;
             time: string | null;
             title: string;
@@ -845,7 +864,9 @@ export type components = {
             items: components["schemas"]["SchoolEvent"][];
         };
         SchoolEventSync: {
+            cancelled: number;
             created: number;
+            updated: number;
         };
         SetAgentApiKey: {
             /** Format: starts_with */
@@ -3037,6 +3058,73 @@ export interface operations {
                 "application/json": components["schemas"]["UpdateSchoolEvent"];
             };
         };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolEvent"];
+                };
+            };
+            /** @description Data outside the expected format (VALIDATION, with `details`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not signed in, or the session expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The user's role does not allow this route */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Does not exist, or belongs to another family */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description A business rule prevented the action */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    SchoolEventsController_createStudyPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Success */
             200: {

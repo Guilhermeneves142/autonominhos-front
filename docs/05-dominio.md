@@ -160,7 +160,7 @@ experiences(id, family_id, title, icon, description, cost ≥ 0, status, suggest
 redemptions(id = Idempotency-Key, family_id, experience_id, child_id, cost, status,
             fulfilled_by, fulfilled_at)
 school_events(id, family_id, child_id, source (manual|fiap), kind, title, subject,
-              date, time, external_id)                unique(child_id, source, external_id)
+              date, time, external_id, study_task_id unique)   unique(child_id, source, external_id)
 notifications(id, family_id, recipient_guardian_id, child_id, kind, title, body, ref_id, read_at)
 audit_entries(id, family_id, guardian_id, action, summary)               -- histórico P05
 

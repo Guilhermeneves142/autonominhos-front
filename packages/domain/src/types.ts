@@ -165,6 +165,8 @@ export interface SchoolEvent {
   date: string; // YYYY-MM-DD
   time?: string;
   source: "manual" | "fiap";
+  /** Tarefa do plano de estudo desta prova, enquanto ele estiver valendo. */
+  studyTaskId?: ID;
 }
 
 export type NotificationKind =
@@ -184,6 +186,8 @@ export interface AppNotification {
   at: string;
   read: boolean;
   childId?: ID;
+  /** Registro ligado ao aviso (compromisso, tarefa, troca), para abrir o destino. */
+  refId?: ID;
 }
 
 export interface AuditEntry {
