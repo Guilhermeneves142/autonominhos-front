@@ -3,15 +3,15 @@
 // Sem chave salva, vale ANTHROPIC_API_KEY do ambiente. O navegador só manda a fala e recebe texto.
 //
 //   POST /sessions               { accessToken, refreshToken? }  -> { sessionId, userName, role }
-//   POST /sessions/:id/say       { text }                       -> { type: 'reply'|'confirm'|'error', ... }
-//   POST /sessions/:id/answer    { confirm: boolean }           -> idem (retoma o turno que pediu confirmação)
+//   POST /sessions/:id/say       { text, accessToken? }         -> { type: 'reply'|'confirm'|'error', ... }
+//   POST /sessions/:id/answer    { confirm, accessToken? }      -> idem (retoma o turno que pediu confirmação)
 //   DELETE /sessions/:id
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import Anthropic from '@anthropic-ai/sdk';
 import { VoiceAgent } from './agent';
-import { sessionFromTokens } from './auth';
+import { identify, sessionFromTokens } from './auth';
 import { buildCatalog } from './catalog';
 import { Conversation } from './conversation';
 
@@ -41,7 +41,23 @@ async function loadSpec(): Promise<Record<string, unknown>> {
   }
 }
 
-const sessions = new Map<string, { conversation: Conversation; lastUsed: number; userName: string; role: string }>();
+interface Session {
+  conversation: Conversation;
+  lastUsed: number;
+  userId: string;
+  accessToken: string;
+}
+const sessions = new Map<string, Session>();
+
+/** Troca o token da conversa pelo atual do app, só se for da mesma pessoa. */
+async function useToken(s: Session, accessToken: unknown): Promise<boolean> {
+  if (typeof accessToken !== 'string' || !accessToken || accessToken === s.accessToken) return true;
+  if ((await identify(API, accessToken)).userId !== s.userId) return false;
+  s.accessToken = accessToken;
+  s.conversation.agent.setAccessToken(accessToken);
+  return true;
+}
+
 setInterval(() => {
   for (const [id, s] of sessions) if (Date.now() - s.lastUsed > TTL_MS) sessions.delete(id);
 }, 60_000).unref();
@@ -88,7 +104,7 @@ createServer(async (req, res) => {
       const auth = await sessionFromTokens(API, { accessToken, refreshToken });
       const creds = await modelCredentials(auth.accessToken);
       if (!creds) {
-        return send(res, 409, { code: 'NO_API_KEY', message: 'Falta a chave da IA. Salve a chave da Anthropic na tela do agente.' }, origin);
+        return send(res, 409, { code: 'NO_API_KEY', message: 'Falta a chave da IA. Salve a chave da Anthropic em Configurações.' }, origin);
       }
       const anthropic = new Anthropic({ apiKey: creds.apiKey });
       const conversation = new Conversation(
@@ -107,7 +123,7 @@ createServer(async (req, res) => {
           }),
       );
       const sessionId = randomUUID();
-      sessions.set(sessionId, { conversation, lastUsed: Date.now(), userName: auth.userName, role: auth.role });
+      sessions.set(sessionId, { conversation, lastUsed: Date.now(), userId: auth.userId, accessToken: auth.accessToken });
       return send(res, 201, { sessionId, userName: auth.userName, role: auth.role }, origin);
     }
 
@@ -120,12 +136,14 @@ createServer(async (req, res) => {
         return send(res, 200, { ok: true }, origin);
       }
       if (req.method === 'POST' && parts[2] === 'say') {
-        const { text } = await readJson(req);
+        const { text, accessToken } = await readJson(req);
         if (typeof text !== 'string' || !text.trim()) return send(res, 400, { code: 'VALIDATION', message: 'Falta a fala.' }, origin);
+        if (!(await useToken(s, accessToken))) return send(res, 403, { code: 'FORBIDDEN', message: 'Esta conversa é de outra pessoa.' }, origin);
         return send(res, 200, await s.conversation.say(text.slice(0, 1000)), origin);
       }
       if (req.method === 'POST' && parts[2] === 'answer') {
-        const { confirm } = await readJson(req);
+        const { confirm, accessToken } = await readJson(req);
+        if (!(await useToken(s, accessToken))) return send(res, 403, { code: 'FORBIDDEN', message: 'Esta conversa é de outra pessoa.' }, origin);
         return send(res, 200, await s.conversation.answer(confirm === true), origin);
       }
     }

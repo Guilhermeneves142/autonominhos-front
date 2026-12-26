@@ -12,6 +12,16 @@ export interface AgentSessionInfo {
   role: 'guardian' | 'child';
 }
 
+/** Erro do servidor do agente, com o código para o app decidir (ex.: `NOT_FOUND` = a conversa expirou). */
+export class AgentError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+  ) {
+    super(message);
+  }
+}
+
 export class AgentClient {
   constructor(
     private readonly baseUrl: string,
@@ -24,19 +34,20 @@ export class AgentClient {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    const data = (await res.json().catch(() => ({}))) as T & { message?: string };
-    if (!res.ok) throw new Error(data.message ?? `O assistente respondeu ${res.status}.`);
+    const data = (await res.json().catch(() => ({}))) as T & { message?: string; code?: string };
+    if (!res.ok) throw new AgentError(data.message ?? `O agente respondeu ${res.status}.`, data.code ?? '');
     return data;
   }
 
   start(tokens: { accessToken: string; refreshToken?: string }) {
     return this.post<AgentSessionInfo>('/sessions', tokens);
   }
-  say(sessionId: string, text: string) {
-    return this.post<ClientOutcome>(`/sessions/${sessionId}/say`, { text });
+  /** `accessToken`: o atual do app. O de acesso dura 15 min, e só o app sabe renovar. */
+  say(sessionId: string, text: string, accessToken?: string) {
+    return this.post<ClientOutcome>(`/sessions/${sessionId}/say`, { text, accessToken });
   }
-  answer(sessionId: string, confirm: boolean) {
-    return this.post<ClientOutcome>(`/sessions/${sessionId}/answer`, { confirm });
+  answer(sessionId: string, confirm: boolean, accessToken?: string) {
+    return this.post<ClientOutcome>(`/sessions/${sessionId}/answer`, { confirm, accessToken });
   }
 }
 

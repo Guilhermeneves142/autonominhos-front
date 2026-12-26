@@ -25,5 +25,31 @@ export function needsConfirmation(op: Operation): boolean {
   if (op.method === 'delete') return true;
   if (op.path === '/family' && op.method === 'patch') return true;
   if (/^\/occurrences\/\{[^}]+\}\/finish$/.test(op.path)) return true;
+  // Aprovar e trocar pontos (módulo 3): já nascem com confirmação quando a rota aparecer no contrato.
+  if (op.method !== 'get' && /approv|redemption|redeem/.test(op.path)) return true;
   return false;
+}
+
+/**
+ * O que o host diz que vai acontecer, pela ROTA e não pelo modelo: um texto malicioso lido da API pode enganar o modelo,
+ * mas não faz "apagar a criança" soar como "apagar a prova". O detalhe (nomes) vem do modelo, depois dos dois-pontos.
+ */
+export function confirmationQuestion(op: Operation, detail: unknown): string {
+  const said = typeof detail === 'string' ? detail.replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '').slice(0, 120) : '';
+  return `${hostSentence(op)}${said ? `: ${said}` : ''}. Posso continuar?`;
+}
+
+function hostSentence(op: Operation): string {
+  if (op.method === 'delete') {
+    if (op.path.startsWith('/children')) return 'Vou apagar uma criança e tudo dela, como tarefas, pontos e agenda';
+    if (op.path.startsWith('/tasks')) return 'Vou arquivar uma tarefa';
+    if (op.path.startsWith('/choice-groups')) return 'Vou apagar um grupo de escolha';
+    if (op.path.startsWith('/school-events')) return 'Vou apagar um compromisso da agenda';
+    return 'Vou apagar um registro';
+  }
+  if (op.path === '/family') return 'Vou mudar os dados da família';
+  if (/\/finish$/.test(op.path)) return 'Vou finalizar uma tarefa';
+  if (/approv/.test(op.path)) return 'Vou responder a uma tarefa que espera a sua confirmação';
+  if (/redemption|redeem/.test(op.path)) return 'Vou mexer numa troca de pontos';
+  return 'Vou fazer uma mudança que não dá para desfazer';
 }

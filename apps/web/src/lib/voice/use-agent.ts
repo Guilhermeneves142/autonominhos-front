@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { freshAccessToken } from "@/lib/api/client";
-import { AgentClient, parseYesNo, type ClientOutcome } from "@app/voice-agent/client";
+import { AgentClient, AgentError, parseYesNo, type ClientOutcome } from "@app/voice-agent/client";
 import {
   listen,
   portugueseVoices,
@@ -37,6 +37,12 @@ const PHASE_LABEL: Record<Phase, string> = {
 };
 export const phaseLabel = (p: Phase) => PHASE_LABEL[p];
 
+/** "Failed to fetch" não ajuda ninguém. */
+function errorText(e: unknown, fallback: string) {
+  if (e instanceof TypeError) return "Não consegui falar com o agente. Ele está ligado?";
+  return e instanceof Error ? e.message : fallback;
+}
+
 export function useAgent() {
   const client = useRef(new AgentClient(AGENT_URL));
   const sessionId = useRef<string | null>(null);
@@ -58,6 +64,20 @@ export function useAgent() {
   const [voices, setVoices] = useState<{ name: string }[]>([]);
   const [voiceName, setVoiceName] = useState<string | null>(null);
   const support = speechSupport();
+
+  /** Manda o token atual da web a cada fala e, se o servidor esqueceu a conversa, abre outra sem incomodar a pessoa. */
+  const exchange = useCallback(async (call: (id: string, token: string) => Promise<ClientOutcome>, canRepeat: boolean): Promise<ClientOutcome> => {
+    const token = await freshAccessToken();
+    if (!token) throw new Error("Sua sessão acabou. Entre de novo para falar com o agente.");
+    try {
+      return await call(sessionId.current!, token);
+    } catch (e) {
+      if (!(e instanceof AgentError) || e.code !== "NOT_FOUND") throw e;
+      sessionId.current = (await client.current.start({ accessToken: token })).sessionId;
+      if (canRepeat) return call(sessionId.current, token);
+      return { type: "error", message: "Ficamos um tempo parados e eu recomecei a conversa. Pode repetir o pedido?" };
+    }
+  }, []);
 
   const setPhase = useCallback((p: Phase) => {
     phaseRef.current = p;
@@ -124,13 +144,14 @@ export function useAgent() {
       if (ok === null) return false; // sem entender: os botões Sim/Não continuam na tela, com o foco em "Sim"
       setQuestion(null);
       setPhase("thinking");
-      outcome = await client.current.answer(sessionId.current!, ok);
+      const yes = ok;
+      outcome = await exchange((id, token) => client.current.answer(id, yes, token), false);
     }
     setQuestion(null);
     await say(outcome.type === "reply" ? outcome.reply : outcome.message);
     setPhase("idle");
     return true;
-  }, [add, say, setPhase, support.listen]);
+  }, [add, exchange, say, setPhase, support.listen]);
 
   /** Escuta uma fala; na conversa, repete sozinho depois de cada resposta. */
   const hear = useCallback(async (): Promise<void> => {
@@ -175,15 +196,15 @@ export function useAgent() {
     }, FILLER_AFTER_MS);
     let finished = true;
     try {
-      finished = await handleOutcome(await client.current.say(sessionId.current, text));
+      finished = await handleOutcome(await exchange((id, token) => client.current.say(id, text, token), true));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Algo deu errado.");
+      setError(errorText(e, "Algo deu errado."));
       setPhase("idle");
     } finally {
       clearTimeout(filler);
     }
     if (callRef.current && finished) await hear();
-  }, [add, handleOutcome, hear, setPhase]);
+  }, [add, exchange, handleOutcome, hear, setPhase]);
   useEffect(() => {
     sendRef.current = send;
   }, [send]);
@@ -195,13 +216,13 @@ export function useAgent() {
     setPhase("thinking");
     let finished = true;
     try {
-      finished = await handleOutcome(await client.current.answer(sessionId.current, ok));
+      finished = await handleOutcome(await exchange((id, token) => client.current.answer(id, ok, token), false));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Algo deu errado.");
+      setError(errorText(e, "Algo deu errado."));
       setPhase("idle");
     }
     if (callRef.current && finished) await hear();
-  }, [handleOutcome, hear, setPhase]);
+  }, [exchange, handleOutcome, hear, setPhase]);
 
   /** Conversar: microfone aberto, o agente ouve, responde e volta a ouvir. Falar por cima corta a fala dele. */
   const startCall = useCallback(async () => {

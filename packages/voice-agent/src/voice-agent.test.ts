@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { VoiceAgent } from './agent';
+import { missingFeatures, VoiceAgent } from './agent';
 import { buildCatalog, operationName, searchCatalog } from './catalog';
-import { isAllowedForRole, needsConfirmation } from './policy';
+import { confirmationQuestion, isAllowedForRole, needsConfirmation } from './policy';
 import { runInSandbox } from './sandbox';
 
 const spec = JSON.parse(readFileSync(new URL('../../../../autonominhos-back/openapi.json', import.meta.url), 'utf8'));
@@ -108,7 +108,7 @@ describe('agente', () => {
     await agent.turn('apague a tarefa');
     expect(sent).toEqual([]);
   });
-  it('pergunta com a frase em português do modelo, ou uma genérica, nunca o resumo em inglês', async () => {
+  it('pergunta em português: o host diz a ação, o modelo só completa com o nome', async () => {
     const asked: string[] = [];
     const run = async (code: string) => {
       const agent = new VoiceAgent({
@@ -123,10 +123,10 @@ describe('agente', () => {
       });
       await agent.turn('apague');
     };
-    await run('await api.tasks.archive({ path: { id: "a" }, confirm: "Vou apagar a tarefa Arrumar a cama" })');
+    await run('await api.tasks.archive({ path: { id: "a" }, confirm: "Arrumar a cama, da Lia." })');
     await run('await api.tasks.archive({ path: { id: "a" } })');
-    expect(asked[0]).toBe('Vou apagar a tarefa Arrumar a cama. Posso continuar?');
-    expect(asked[1]).toBe('Vou apagar um registro. Posso continuar?');
+    expect(asked[0]).toBe('Vou arquivar uma tarefa: Arrumar a cama, da Lia. Posso continuar?');
+    expect(asked[1]).toBe('Vou arquivar uma tarefa. Posso continuar?');
   });
   it('escrita sem corpo é recusada antes de confirmar ou chamar a API', async () => {
     let asked = 0;
@@ -150,5 +150,76 @@ describe('agente', () => {
     const { agent, sent } = make('await api.tasks.create({ body: {} })', true, 'child');
     await agent.turn('crie tarefa');
     expect(sent).toEqual([]);
+  });
+});
+
+describe('limites e contrato', () => {
+  const reply = { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Oi.' }] };
+  const base = {
+    catalog,
+    apiBaseUrl: 'http://api.test',
+    accessToken: 'velho',
+    role: 'guardian' as const,
+    userName: 'Marina',
+    io: { say: async () => {}, confirm: async () => true },
+  };
+
+  it('a limitação some quando a rota aparece no contrato', () => {
+    const label = 'aprovar ou devolver tarefas que esperam confirmação';
+    const approve = { ...catalog[0], name: 'approvals.create', method: 'post' as const, path: '/approvals' };
+    const without = catalog.filter((o) => !/approv/.test(o.path));
+    expect(missingFeatures(without)).toContain(label);
+    expect(missingFeatures([...without, approve])).not.toContain(label);
+    expect(needsConfirmation(approve)).toBe(true);
+  });
+
+  it('texto malicioso não disfarça o que será apagado', () => {
+    const child = catalog.find((o) => o.method === 'delete' && o.path === '/children/{id}')!;
+    expect(confirmationQuestion(child, 'só um aviso\nantigo')).toMatch(/^Vou apagar uma criança e tudo dela.*: só um aviso antigo\. Posso/);
+  });
+
+  it('lembra só das últimas falas, sempre inteiras', async () => {
+    const sizes: number[] = [];
+    const agent = new VoiceAgent({
+      ...base,
+      maxTurns: 3,
+      anthropic: { messages: { create: async (r: any) => (sizes.push(r.messages.length), expect(r.messages[0].role).toBe('user'), reply) } } as any,
+    });
+    for (let i = 0; i < 6; i++) await agent.turn(`fala ${i}`);
+    expect(sizes).toEqual([1, 3, 5, 5, 5, 5]);
+  });
+
+  it('fala que falha não estraga as próximas', async () => {
+    let n = 0;
+    const agent = new VoiceAgent({
+      ...base,
+      anthropic: { messages: { create: async (r: any) => {
+        if (++n === 1) throw new Error('sobrecarregado');
+        expect(r.messages).toHaveLength(1);
+        return reply;
+      } } } as any,
+    });
+    await expect(agent.turn('primeira')).rejects.toThrow('sobrecarregado');
+    expect(await agent.turn('segunda')).toBe('Oi.');
+  });
+
+  it('usa o token novo e para no limite de chamadas por fala', async () => {
+    const tokens: string[] = [];
+    let n = 0;
+    const agent = new VoiceAgent({
+      ...base,
+      maxApiCalls: 3,
+      anthropic: { messages: { create: async () =>
+        ++n === 1
+          ? { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't', name: 'run_code', input: { code: 'for (let i = 0; i < 10; i++) await api.tasks.list({})' } }] }
+          : reply } } as any,
+      fetchImpl: (async (_u: URL, init: RequestInit) => {
+        tokens.push((init.headers as Record<string, string>).Authorization);
+        return new Response('[]', { status: 200 });
+      }) as any,
+    });
+    agent.setAccessToken('novo');
+    await agent.turn('liste');
+    expect(tokens).toEqual(['Bearer novo', 'Bearer novo', 'Bearer novo']);
   });
 });
