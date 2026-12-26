@@ -3,6 +3,7 @@
 
 export interface AgentSession {
   accessToken: string;
+  userId: string;
   role: 'guardian' | 'child';
   userName: string;
   /** Renova o par de tokens. Chamadas simultâneas compartilham a mesma renovação. */
@@ -29,6 +30,18 @@ export async function signIn(
   return sessionFromTokens(apiBaseUrl, (await res.json()) as Tokens, fetchImpl);
 }
 
+/** De quem é este token, segundo a API. */
+export async function identify(
+  apiBaseUrl: string,
+  accessToken: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ userId: string; role: 'guardian' | 'child'; userName: string }> {
+  const res = await fetchImpl(apiBaseUrl.replace(/\/$/, '') + '/auth/me', { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!res.ok) throw new Error(`AUTH_FAILED: /auth/me respondeu ${res.status}`);
+  const me = (await res.json()) as { id?: string; role?: 'guardian' | 'child'; displayName?: string; name?: string };
+  return { userId: me.id ?? '', role: me.role ?? 'guardian', userName: me.displayName ?? me.name ?? 'você' };
+}
+
 /** Cria a sessão a partir de tokens que o app já tem (o navegador não precisa mandar a senha). */
 export async function sessionFromTokens(
   apiBaseUrl: string,
@@ -37,15 +50,12 @@ export async function sessionFromTokens(
 ): Promise<AgentSession> {
   const base = apiBaseUrl.replace(/\/$/, '');
   let tokens = initial;
-  const meRes = await fetchImpl(base + '/auth/me', { headers: { Authorization: `Bearer ${tokens.accessToken}` } });
-  if (!meRes.ok) throw new Error(`AUTH_FAILED: /auth/me respondeu ${meRes.status}`);
-  const me = (await meRes.json()) as { role?: 'guardian' | 'child'; displayName?: string; name?: string };
+  const me = await identify(base, tokens.accessToken, fetchImpl);
 
   let inFlight: Promise<string> | null = null;
   const session: AgentSession = {
     accessToken: tokens.accessToken,
-    role: me.role ?? 'guardian',
-    userName: me.displayName ?? me.name ?? 'você',
+    ...me,
     refresh: () => {
       const refreshToken = tokens.refreshToken;
       if (!refreshToken) return Promise.reject(new Error('AUTH_FAILED: sessão sem renovação, reconecte o agente'));

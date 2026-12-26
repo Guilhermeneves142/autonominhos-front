@@ -1,6 +1,7 @@
 // Conversa por turnos sobre HTTP (ou qualquer canal sem "pausa"): a confirmação por voz vira um desvio.
 // say() devolve a resposta OU um pedido de confirmação; se vier confirmação, answer(true|false) retoma o mesmo turno.
 import type { TurnResult, VoiceAgent, VoiceIO } from './agent';
+import { parseYesNo } from './client';
 
 export type Outcome =
   | ({ type: 'reply' } & TurnResult)
@@ -24,7 +25,12 @@ export class Conversation {
     });
   }
 
-  say(text: string): Promise<Outcome> {
+  async say(text: string): Promise<Outcome> {
+    if (this.waitingConfirmation) {
+      const yes = parseYesNo(text);
+      if (yes !== null) return this.answer(yes); // digitou "sim" em vez de tocar no botão
+      while (this.waitingConfirmation) await this.answer(false); // mudou de assunto: o que esperava não acontece
+    }
     if (this.busy) return Promise.resolve({ type: 'error', message: 'Ainda estou terminando o pedido anterior.' });
     this.busy = true;
     const outcome = this.waitOutcome();

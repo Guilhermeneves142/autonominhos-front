@@ -94,6 +94,17 @@ describe('Conversation (confirmação por HTTP)', () => {
     expect(await conv.answer(false)).toMatchObject({ type: 'reply' });
     expect(calls).toEqual([]);
   });
+  it('digitar "sim" confirma; mudar de assunto cancela e segue a conversa', async () => {
+    const yes = make();
+    await yes.conv.say('apague a tarefa');
+    expect(await yes.conv.say('sim, pode')).toMatchObject({ type: 'reply' });
+    expect(yes.calls).toEqual(['DELETE /tasks/abc -> 200']);
+
+    const other = make();
+    await other.conv.say('apague a tarefa');
+    expect(await other.conv.say('o que tem amanhã?')).toMatchObject({ type: 'reply' });
+    expect(other.calls).toEqual([]);
+  });
   it('recusa answer sem confirmação pendente', async () => {
     expect(await make().conv.answer(true)).toMatchObject({ type: 'error' });
   });
