@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Lock } from "lucide-react";
 import { DEFAULT_PREFERENCES } from "@app/domain";
+import { AccountGate } from "@/components/app/account-gate";
 import { ChildAvatar } from "@/components/app/bits";
 import { PinDialog } from "@/components/app/pin-dialog";
 import { useApplyPreferences } from "@/lib/a11y";
@@ -11,6 +12,14 @@ import { useApp } from "@/lib/store";
 
 /** Escolha de perfil no aparelho da família (estilo Netflix — ADR-0005). */
 export default function ProfilesPage() {
+  return (
+    <AccountGate area="profiles">
+      <Profiles />
+    </AccountGate>
+  );
+}
+
+function Profiles() {
   const router = useRouter();
   const children = useApp((s) => s.children);
   const setActiveChild = useApp((s) => s.setActiveChild);

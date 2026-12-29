@@ -16,6 +16,8 @@ const CHILD_ALLOWED: { method: string; test: RegExp }[] = [
 export function isAllowedForRole(role: Role, op: Operation): boolean {
   // /agent/* guarda a chave da IA (e /agent/credentials a devolve decifrada): o modelo nunca chega nela.
   if (op.path.startsWith('/agent/')) return false;
+  // Convite e pareamento devolvem link e código que dão acesso à família: só pela tela.
+  if (/^\/(invites|device-pairings)(\/|$)/.test(op.path)) return false;
   if (role === 'guardian') return !op.path.startsWith('/auth/') || op.path === '/auth/me';
   return CHILD_ALLOWED.some((r) => r.method === op.method && r.test.test(op.path));
 }

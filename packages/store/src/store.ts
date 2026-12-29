@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import {
+  type Account,
   type AppData,
   type AppNotification,
   type Child,
@@ -14,6 +15,7 @@ import {
   type SchoolSyncEntry,
   type TaskTemplate,
   addDays,
+  adoptAccount,
   balance,
   canRedeem,
   createSeed,
@@ -21,6 +23,7 @@ import {
   hasEntryFor,
   isoDate,
   nextStatus,
+  pruneToChildren,
   startOfWeek,
   studyWeekdays,
   DEFAULT_PREFERENCES,
@@ -38,6 +41,8 @@ export interface AppState extends AppData {
 
   reset: () => void;
   setActiveChild: (childId: string | null) => void;
+  /** Conta vinda da API. `currentGuardianId` é nulo no aparelho da criança. */
+  connectAccount: (account: Account, currentGuardianId: string | null) => void;
 
   // Criança
   startTask: (occId: string) => void;
@@ -59,8 +64,12 @@ export interface AppState extends AppData {
   deleteExperience: (experienceId: string) => void;
   fulfillRedemption: (redemptionId: string) => void;
   addChild: (c: Omit<Child, "id" | "familyId">) => void;
-  inviteGuardian: (name: string, email: string) => void;
+  updateChild: (id: string, patch: Partial<Omit<Child, "id" | "familyId">>) => void;
+  removeChild: (id: string) => void;
+  inviteGuardian: (email: string) => void;
+  cancelInvite: (guardianId: string) => void;
   pairDevice: (childId: string) => string;
+  unpairDevice: (childId: string) => void;
   addSchoolEvent: (e: Omit<SchoolEvent, "id">) => void;
   updateSchoolEvent: (id: string, patch: Partial<Omit<SchoolEvent, "id" | "childId" | "source">>) => void;
   removeSchoolEvent: (id: string) => void;
@@ -69,6 +78,9 @@ export interface AppState extends AppData {
   markRead: (notificationId?: string) => void;
   setPreferences: (ownerId: string, prefs: Partial<Preferences>) => void;
 }
+
+/** Quem está "logado" na demo (id do seed em @app/domain). */
+const DEMO_GUARDIAN = "g_marina";
 
 function freshSeed() {
   const today = new Date();
@@ -163,11 +175,17 @@ export const useApp = create<AppState>()(
 
       return {
         ...freshSeed(),
-        currentGuardianId: "g_marina",
+        currentGuardianId: DEMO_GUARDIAN,
         activeChildId: null,
 
-        reset: () => set({ ...freshSeed(), activeChildId: null }),
+        reset: () => set({ ...freshSeed(), currentGuardianId: DEMO_GUARDIAN, activeChildId: null }),
         setActiveChild: (childId) => set({ activeChildId: childId }),
+        connectAccount: (account, currentGuardianId) =>
+          set((s) => ({
+            ...adoptAccount(s, account),
+            currentGuardianId: currentGuardianId ?? "",
+            activeChildId: account.children.some((c) => c.id === s.activeChildId) ? s.activeChildId : null,
+          })),
 
         startTask: (occId) => {
           const { o } = templateOf(occId);
@@ -295,15 +313,36 @@ export const useApp = create<AppState>()(
           });
           audit(`Cadastrou ${c.name}`);
         },
-        inviteGuardian: (name, email) => {
-          set((s) => ({ guardians: [...s.guardians, { id: uid("g"), familyId: s.family.id, name, email, avatar: name.trim().charAt(0).toUpperCase(), status: "invited" }] }));
-          audit(`Convidou ${name} como responsável`);
-          notify({ kind: "invite", title: "Convite enviado", body: `${name} vai receber um e-mail em ${email}.` });
+        updateChild: (id, patch) => {
+          set((s) => ({ children: s.children.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
+          audit(`Alterou os dados de ${childName(id)}`);
+        },
+        removeChild: (id) => {
+          const name = childName(id);
+          set((s) => {
+            const children = s.children.filter((c) => c.id !== id);
+            return { ...pruneToChildren(s, new Set(children.map((c) => c.id))), children, activeChildId: s.activeChildId === id ? null : s.activeChildId };
+          });
+          audit(`Removeu ${name}`);
+        },
+        inviteGuardian: (email) => {
+          set((s) => ({ guardians: [...s.guardians, { id: uid("g"), familyId: s.family.id, name: email, email, avatar: email.charAt(0).toUpperCase(), status: "invited" }] }));
+          audit(`Convidou ${email} como responsável`);
+        },
+        cancelInvite: (guardianId) => {
+          const invite = get().guardians.find((g) => g.id === guardianId && g.status === "invited");
+          if (!invite) return;
+          set((s) => ({ guardians: s.guardians.filter((g) => g.id !== guardianId) }));
+          audit(`Cancelou o convite de ${invite.email}`);
         },
         pairDevice: (childId) => {
           const code = String(Math.floor(100000 + Math.random() * 900000));
           audit(`Gerou código de pareamento para ${childName(childId)}`);
           return code;
+        },
+        unpairDevice: (childId) => {
+          set((s) => ({ children: s.children.map((c) => (c.id === childId ? { ...c, pairedDevice: undefined } : c)) }));
+          audit(`Desconectou o aparelho de ${childName(childId)}`);
         },
         addSchoolEvent: (e) => {
           set((s) => ({ schoolEvents: [...s.schoolEvents, { ...e, id: uid("se") }] }));

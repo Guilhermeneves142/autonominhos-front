@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { FONT_SCALE, type FontLevel, type Preferences, type ReadingFont } from "@app/domain";
+import { DEFAULT_PREFERENCES, FONT_SCALE, type FontLevel, type Preferences, type ReadingFont } from "@app/domain";
 import { Backpack, Bath, Moon, Pencil, Sun } from "lucide-react";
 import { ChildAvatar, GuardianAvatar, PageHeader } from "@/components/app/bits";
 import { OptionCards } from "@/components/app/option-cards";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { usePreferences } from "@/lib/a11y";
+import { usePreferenceEditor, type SaveStatus } from "@/lib/data/preferences";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,13 @@ function Section({ title, description, children }: { title: string; description:
     </Card>
   );
 }
+
+const STATUS_TEXT: Record<SaveStatus, string> = {
+  idle: "Cada mudança é salva na hora",
+  saving: "Salvando…",
+  saved: "Salvo automaticamente",
+  error: "A última mudança não foi salva",
+};
 
 /** Pré-visualização isolada: os mesmos tokens aplicados só dentro da caixa. */
 function Preview({ prefs, name }: { prefs: Preferences; name: string }) {
@@ -61,11 +69,11 @@ function Preview({ prefs, name }: { prefs: Preferences; name: string }) {
 export default function PreferencesPage() {
   const me = useApp((s) => s.guardians.find((g) => g.id === s.currentGuardianId)!);
   const children = useApp((s) => s.children);
-  const setPreferences = useApp((s) => s.setPreferences);
+  const { save, status } = usePreferenceEditor();
   const [ownerId, setOwnerId] = useState(me.id);
   const prefs = usePreferences(ownerId);
   const ownerName = ownerId === me.id ? me.name : children.find((c) => c.id === ownerId)?.name ?? "";
-  const update = (p: Partial<Preferences>) => setPreferences(ownerId, p);
+  const update = (p: Partial<Preferences>) => save(ownerId, p);
 
   return (
     <>
@@ -132,7 +140,7 @@ export default function PreferencesPage() {
               value={prefs.readingFont}
               onChange={(v) => update({ readingFont: v as ReadingFont })}
               options={[
-                { value: "standard", label: "Padrão", hint: "Nunito" },
+                { value: "standard", label: "Padrão", hint: "Instrument Sans" },
                 { value: "atkinson", label: "Atkinson", hint: "Alta legibilidade" },
                 { value: "lexend", label: "Lexend", hint: "Leitura fluida" },
                 { value: "opendyslexic", label: "OpenDyslexic", hint: "Para dislexia" },
@@ -189,9 +197,9 @@ export default function PreferencesPage() {
             <CardContent className="flex flex-col gap-3">
               <Preview prefs={prefs} name={ownerName.replace(" (eu)", "")} />
               <p className="text-xs text-muted-foreground" aria-live="polite">
-                Salvo automaticamente{ownerId === me.id ? " e aplicado agora nesta tela" : ""}.
+                {STATUS_TEXT[status]}{ownerId === me.id && status === "saved" ? " e aplicado agora nesta tela" : ""}.
               </p>
-              <Button variant="outline" onClick={() => { update({ fontLevel: 2, theme: "light", contrast: "standard", readingFont: "standard", extraSpacing: false, complexity: "standard", reducedMotion: false, sounds: true }); toast("Preferências restauradas"); }}>
+              <Button variant="outline" onClick={() => { update(DEFAULT_PREFERENCES); toast("Preferências restauradas"); }}>
                 Restaurar padrão
               </Button>
             </CardContent>
