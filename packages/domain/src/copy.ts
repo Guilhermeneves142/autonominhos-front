@@ -48,3 +48,21 @@ export const RETRY_SUGGESTIONS = [
   "Quase lá! Confere a última etapa comigo?",
   "Bora tentar de novo amanhã com calma.",
 ];
+
+export type AchievementCode =
+  | "first_task"
+  | "ten_in_a_week"
+  | "self_reliant"
+  | "asked_for_help"
+  | "first_experience"
+  | "teaches_others";
+
+/** Conquistas (C05): marcos da jornada toda. Uma vez conquistadas, não se perdem (ADR-0026). */
+export const ACHIEVEMENT_LABEL: Record<AchievementCode, { title: string; description: string }> = {
+  first_task: { title: "Primeiro passo", description: "Fez a primeira tarefa" },
+  ten_in_a_week: { title: "Dez de dez", description: "10 tarefas feitas numa mesma semana" },
+  self_reliant: { title: "Consigo sozinho", description: "Chegou a esse nível em uma habilidade" },
+  asked_for_help: { title: "Pedir ajuda também é coragem", description: "Pediu ajuda quando precisou" },
+  first_experience: { title: "Primeira experiência", description: "Trocou pontos por um momento em família" },
+  teaches_others: { title: "Ensino os outros", description: "Dominou de verdade uma habilidade" },
+};

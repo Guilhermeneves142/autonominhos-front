@@ -9,6 +9,7 @@ import type { Schemas } from "@app/api";
 import { api, apiEnabled, unwrap } from "@/lib/api/client";
 import { daysUntil, todayIso, useApprovalQueue } from "@/lib/selectors";
 import { useApp } from "@/lib/store";
+import { useOpenHelp, usePendingCount } from "./approvals";
 import { useApiChildren, useApiHomework, useApiSchoolEvents } from "./agenda";
 
 export type NotificationSettings = Schemas["NotificationPreferences"];
@@ -23,8 +24,7 @@ export interface NotificationsData {
   loadMore: (() => void) | null;
   settings: NotificationSettings;
   setSetting: (key: keyof NotificationSettings, value: boolean) => void;
-  /** `help` é nulo enquanto os pedidos de ajuda não existirem na API. */
-  digest: { done: number; pending: number; events: number; help: number | null };
+  digest: { done: number; pending: number; events: number; help: number };
 }
 
 function useDemoNotifications(): NotificationsData {
@@ -67,6 +67,9 @@ function useApiNotifications(): NotificationsData {
   const children = useApiChildren().data ?? [];
   const occurrences = useApiHomework(children, today, today).data ?? [];
   const events = useApiSchoolEvents(isoDate(addDays(new Date(), 1)), isoDate(addDays(new Date(), 2))).data ?? [];
+
+  const pending = usePendingCount();
+  const help = useOpenHelp().items.length;
 
   const mark = useMutation({
     mutationFn: (id?: string) =>
@@ -114,9 +117,9 @@ function useApiNotifications(): NotificationsData {
     setSetting: (key, value) => saveSetting.mutate({ [key]: value }),
     digest: {
       done: occurrences.filter((o) => o.status === "completed").length,
-      pending: occurrences.filter((o) => o.status === "submitted").length,
+      pending,
       events: events.length,
-      help: null,
+      help,
     },
   };
 }

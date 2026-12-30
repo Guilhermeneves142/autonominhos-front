@@ -33,6 +33,25 @@ describe('política', () => {
     expect(agentOps.length).toBeGreaterThan(0);
     for (const op of agentOps) expect(isAllowedForRole('guardian', op)).toBe(false);
   });
+  it('o modelo nunca alcança convites nem pareamento, que dão acesso à família', () => {
+    const accessOps = catalog.filter((o) => /^\/(invites|device-pairings)/.test(o.path));
+    expect(accessOps.length).toBeGreaterThan(0);
+    for (const op of accessOps) expect(isAllowedForRole('guardian', op)).toBe(false);
+  });
+  it('a criança troca pontos e pede ajuda, mas não aprova nem se dá bônus', () => {
+    const op = (method: string, path: string) => catalog.find((o) => o.method === method && o.path === path)!;
+    expect(isAllowedForRole('child', op('post', '/children/{childId}/redemptions'))).toBe(true);
+    expect(isAllowedForRole('child', op('post', '/occurrences/{id}/help'))).toBe(true);
+    expect(isAllowedForRole('child', op('get', '/children/{childId}/points'))).toBe(true);
+    expect(isAllowedForRole('child', op('post', '/approvals'))).toBe(false);
+    expect(isAllowedForRole('child', op('post', '/children/{childId}/points/bonuses'))).toBe(false);
+    expect(isAllowedForRole('child', op('post', '/redemptions/{id}/fulfill'))).toBe(false);
+  });
+  it('exige confirmação para devolver, dar bônus e trocar pontos', () => {
+    for (const path of ['/approvals', '/occurrences/{id}/send-back', '/children/{childId}/points/bonuses', '/children/{childId}/redemptions']) {
+      expect(needsConfirmation(catalog.find((o) => o.method === 'post' && o.path === path)!)).toBe(true);
+    }
+  });
   it('exige confirmação em apagar e finalizar', () => {
     expect(needsConfirmation(find('families.remove'))).toBe(true);
     expect(needsConfirmation(find('occurrences.finish'))).toBe(true);

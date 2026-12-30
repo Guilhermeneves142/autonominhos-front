@@ -170,6 +170,7 @@ Na Web as fontes vêm de `next/font` (`layout.tsx`). No celular vêm de `@expo-g
 | Marca-texto | utilitário `mark` | `Txt` com `backgroundColor: highlight` | 1 por título |
 | Azulejo de ícone | `app/icon.tsx` `IconTile` | `components/icon.tsx` `IconTile` | — |
 | Avatar | `app/bits.tsx` `ChildAvatar`, `GuardianAvatar` | `components/child-avatar.tsx` | — |
+| Escolha de avatar | `app/avatar-picker.tsx` `AvatarPicker` | — | `radiogroup` com o nome do bicho em pt-BR; alvo de 48 px |
 | Filtro por filho | `app/bits.tsx` `ChildFilter` | — | Chips com `aria-pressed` |
 | Opções em cartão | `app/option-cards.tsx` | Abas de período em "Meu dia" | Selecionado = contorno + `highlightSoft` + sombra + check |
 | Timer visual | `app/visual-timer.tsx` | `components/visual-timer.tsx` | Anel (verde → laranja nos 20% finais); `controls={false}` antes de começar |

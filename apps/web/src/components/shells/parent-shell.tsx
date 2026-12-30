@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
@@ -19,11 +19,13 @@ import {
   Users,
   Baby,
 } from "lucide-react";
+import { AccountGate } from "@/components/app/account-gate";
 import { GuardianAvatar } from "@/components/app/bits";
 import { Logo } from "@/components/app/logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { apiEnabled, hasSession, signOut } from "@/lib/api/client";
+import { apiEnabled, signOut } from "@/lib/api/client";
+import { usePendingCount } from "@/lib/data/approvals";
 import { useUnreadCount } from "@/lib/data/notifications";
 import { useApp } from "@/lib/store";
 import { useApplyPreferences, usePreferences } from "@/lib/a11y";
@@ -44,7 +46,7 @@ const NAV = [
 
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const queue = useApp((s) => s.occurrences.filter((o) => o.status === "submitted").length);
+  const queue = usePendingCount();
   const unread = useUnreadCount();
   return (
     <nav aria-label="Área dos pais" className="flex flex-col gap-1">
@@ -80,22 +82,25 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function ParentShell(props: { children: React.ReactNode }) {
-  const router = useRouter();
-  const blocked = apiEnabled && !hasSession();
-  useEffect(() => {
-    if (blocked) router.replace("/login");
-  }, [blocked, router]);
-  return blocked ? null : <Shell {...props} />;
+  return (
+    <AccountGate area="guardian">
+      <Shell {...props} />
+    </AccountGate>
+  );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const guardian = useApp((s) => s.guardians.find((g) => g.id === s.currentGuardianId)!);
+  const forgetAccount = useApp((s) => s.reset);
   const familyName = useApp((s) => s.family.name);
   const prefs = usePreferences(guardian.id);
   useApplyPreferences(prefs);
   const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+
+  if (leaving) return null;
 
   const footer = (
     <div className="mt-auto flex flex-col gap-3 border-t-2 border-dashed border-ink/20 pt-4">
@@ -112,6 +117,9 @@ function Shell({ children }: { children: React.ReactNode }) {
           onClick={async () => {
             if (apiEnabled) {
               await signOut();
+              // Some com a tela antes de apagar os dados que ela ainda está lendo.
+              setLeaving(true);
+              forgetAccount();
               queryClient.clear();
             }
             router.push("/");

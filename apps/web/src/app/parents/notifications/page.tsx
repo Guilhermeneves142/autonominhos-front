@@ -86,7 +86,7 @@ export default function NotificationsPage() {
                 <li><CircleCheck aria-hidden /> {digest.done} tarefas feitas hoje</li>
                 <li><Hourglass aria-hidden /> {digest.pending} esperando sua confirmação</li>
                 <li><School aria-hidden /> {digest.events} compromisso(s) da escola nos próximos 2 dias</li>
-                {digest.help !== null && <li><Hand aria-hidden /> {digest.help} pedido(s) de ajuda em aberto</li>}
+                <li><Hand aria-hidden /> {digest.help} pedido(s) de ajuda em aberto</li>
               </ul>
             </CardContent>
           </Card>

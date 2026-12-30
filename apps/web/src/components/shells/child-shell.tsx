@@ -4,11 +4,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CalendarHeart, Gift, Lock, Sprout, Star } from "lucide-react";
+import { AccountGate } from "@/components/app/account-gate";
 import { ChildAvatar } from "@/components/app/bits";
 import { PinDialog } from "@/components/app/pin-dialog";
 import { Button } from "@/components/ui/button";
 import { useApplyPreferences, usePreferences } from "@/lib/a11y";
-import { useBalance } from "@/lib/selectors";
+import { sessionRole } from "@/lib/api/client";
+import { usePoints } from "@/lib/data/rewards";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -19,19 +21,27 @@ const NAV = [
 ];
 
 function Points({ childId }: { childId: string }) {
-  const points = useBalance(childId);
+  const points = usePoints(childId);
   return (
     <Link
       href="/child/store"
       className="flex min-h-11 items-center gap-1.5 rounded-full border-2 border-ink bg-highlight px-4 font-mono font-bold text-on-highlight shadow-[2px_2px_0_0_var(--ink-shadow)] outline-none focus-visible:ring-4 focus-visible:ring-ring/40"
-      aria-label={`${points} pontos. Abrir a loja`}
+      aria-label={points === null ? "Abrir a loja" : `${points} pontos. Abrir a loja`}
     >
-      <Star aria-hidden className="size-4 fill-current" /> {points}
+      <Star aria-hidden className="size-4 fill-current" /> {points ?? "…"}
     </Link>
   );
 }
 
-export function ChildShell({ children }: { children: React.ReactNode }) {
+export function ChildShell(props: { children: React.ReactNode }) {
+  return (
+    <AccountGate area="child">
+      <Shell {...props} />
+    </AccountGate>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const childId = useApp((s) => s.activeChildId);
@@ -39,6 +49,8 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
   const prefs = usePreferences(childId);
   useApplyPreferences(prefs);
   const [pinOpen, setPinOpen] = useState(false);
+  // No aparelho pareado não há área dos pais para onde sair.
+  const ownDevice = sessionRole() === "child";
   const inTask = pathname.startsWith("/child/task");
 
   useEffect(() => {
@@ -54,9 +66,11 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
             <ChildAvatar child={child} size="md" />
             <span className="flex-1 font-display text-xl font-extrabold">{child.name}</span>
             <Points childId={childId} />
-            <Button variant="outline" size="icon-lg" aria-label="Sair (pede o PIN do responsável)" onClick={() => setPinOpen(true)}>
-              <Lock />
-            </Button>
+            {!ownDevice && (
+              <Button variant="outline" size="icon-lg" aria-label="Sair (pede o PIN do responsável)" onClick={() => setPinOpen(true)}>
+                <Lock />
+              </Button>
+            )}
           </div>
         </header>
       )}

@@ -268,11 +268,14 @@ export class VoiceAgent {
     const url = new URL(this.cfg.apiBaseUrl.replace(/\/$/, '') + path);
     for (const [k, v] of Object.entries(args.query ?? {})) if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
 
+    // Uma chave por ação: repetir o envio depois de renovar o token não troca pontos duas vezes (ADR-0019).
+    const idempotencyKey = crypto.randomUUID();
     const send = (token: string) =>
       (this.cfg.fetchImpl ?? fetch)(url, {
         method: op.method.toUpperCase(),
         headers: {
           Authorization: `Bearer ${token}`,
+          ...(op.method === 'post' ? { 'Idempotency-Key': idempotencyKey } : {}),
           ...(args.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         },
         body: args.body !== undefined ? JSON.stringify(args.body) : undefined,

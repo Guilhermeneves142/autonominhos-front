@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { ArrowRight, Backpack, Check, RotateCcw, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import { DEFAULT_PREFERENCES } from "@app/domain";
@@ -8,12 +10,21 @@ import { ChildAvatar } from "@/components/app/bits";
 import { Logo } from "@/components/app/logo";
 import { Button } from "@/components/ui/button";
 import { useApplyPreferences } from "@/lib/a11y";
+import { apiEnabled, sessionRole } from "@/lib/api/client";
 import { useApp } from "@/lib/store";
 
 export default function Home() {
+  const router = useRouter();
+  const role = apiEnabled ? sessionRole() : null;
   const reset = useApp((s) => s.reset);
   const children = useApp((s) => s.children);
   useApplyPreferences(DEFAULT_PREFERENCES);
+
+  // O aparelho pareado abre direto no dia da criança (ADR-0005).
+  useEffect(() => {
+    if (role === "child") router.replace("/child");
+  }, [role, router]);
+  if (role === "child") return null;
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-12 px-6 py-10">
@@ -28,19 +39,21 @@ export default function Home() {
           Tarefas com passo a passo, timer visual e uma loja de experiências em família. Os pais acompanham a semana inteira sem
           virar fiscais.
         </p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <div className="flex -space-x-2" aria-hidden>
-            {children.map((c) => (
-              <ChildAvatar key={c.id} child={c} size="md" />
-            ))}
+        {!apiEnabled && (
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="flex -space-x-2" aria-hidden>
+              {children.map((c) => (
+                <ChildAvatar key={c.id} child={c} size="md" />
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">Lia, Theo e Bia já estão na demo.</p>
           </div>
-          <p className="text-sm text-muted-foreground">Lia, Theo e Bia já estão na demo.</p>
-        </div>
+        )}
       </header>
 
       <div className="grid gap-6 sm:grid-cols-2">
         <Link
-          href="/login"
+          href={role === "guardian" ? "/parents" : "/login"}
           className="group flex flex-col rounded-3xl border-2 border-ink bg-card p-7 shadow-[6px_6px_0_0_var(--ink-shadow)] transition-all outline-none hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[8px_8px_0_0_var(--ink-shadow)] focus-visible:ring-4 focus-visible:ring-ring/40"
         >
           <span aria-hidden className="inline-flex size-14 items-center justify-center rounded-2xl border-2 border-ink bg-leaf-soft">
@@ -75,14 +88,14 @@ export default function Home() {
             ))}
           </ul>
           <span className="mt-6 inline-flex w-fit items-center gap-2 rounded-full border-2 border-ink bg-card px-5 py-2.5 font-bold text-ink shadow-[3px_3px_0_0_var(--ink-shadow)]">
-            Escolher meu perfil <ArrowRight aria-hidden className="size-4" />
+            {apiEnabled && !role ? "Digitar meu código" : "Escolher meu perfil"} <ArrowRight aria-hidden className="size-4" />
           </span>
         </Link>
       </div>
 
       <footer className="flex flex-col items-start gap-3 border-t-2 border-dashed border-ink/20 pt-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <p>Protótipo · Hackathon FIAP Fase 5. Sem backend: os dados de exemplo ficam salvos neste navegador.</p>
-        <Button
+        <p>Protótipo · Hackathon FIAP Fase 5.{!apiEnabled && " Sem backend: os dados de exemplo ficam salvos neste navegador."}</p>
+        {!apiEnabled && <Button
           variant="outline"
           size="sm"
           onClick={() => {
@@ -91,7 +104,7 @@ export default function Home() {
           }}
         >
           <RotateCcw /> Reiniciar demo
-        </Button>
+        </Button>}
       </footer>
     </main>
   );
