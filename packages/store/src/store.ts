@@ -1,4 +1,4 @@
-// Store do protótipo: substitui o backend (API NestJS) por estado local persistido.
+﻿// Store do protótipo: substitui o backend (API NestJS) por estado local persistido.
 // As regras vêm do pacote @app/domain — a mesma lógica que as RPCs vão aplicar.
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
@@ -259,13 +259,14 @@ export const useApp = create<AppState>()(
           set((s) => ({ helpRequests: s.helpRequests.map((h) => (h.id === helpId ? { ...h, acknowledgedBy: s.currentGuardianId } : h)) })),
         upsertTemplate: (input) => {
           const s = get();
-          if (input.id) {
-            const updated = { ...s.templates.find((t) => t.id === input.id)!, ...input } as TaskTemplate;
+          const existing = input.id ? s.templates.find((t) => t.id === input.id) : undefined;
+          if (existing) {
+            const updated = { ...existing, ...input } as TaskTemplate;
             set({ templates: s.templates.map((t) => (t.id === input.id ? updated : t)) });
             materialize(updated);
             audit(`Editou a tarefa "${input.title}"`);
           } else {
-            const created: TaskTemplate = { ...input, id: uid("t"), familyId: s.family.id };
+            const created: TaskTemplate = { ...input, id: input.id ?? uid("t"), familyId: s.family.id };
             set({ templates: [...s.templates, created] });
             materialize(created);
             audit(`Criou a tarefa "${input.title}"`);
@@ -398,3 +399,4 @@ export const useApp = create<AppState>()(
     },
   ),
 );
+
