@@ -15,7 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiEnabled } from "@/lib/api/client";
 import { useFamily, type Device, type FamilyData, type PairingCode } from "@/lib/data/family";
-import { relativeTime, useBalance } from "@/lib/selectors";
+import { usePoints } from "@/lib/data/rewards";
+import { relativeTime } from "@/lib/selectors";
 
 type ChildForm = { id?: string; name: string; age: number; grade: string; avatar: IconName; color: string };
 type Confirmation = { title: string; description: string; action: string; run: () => Promise<boolean> };
@@ -23,14 +24,14 @@ type Confirmation = { title: string; description: string; action: string; run: (
 const thisYear = () => new Date().getFullYear();
 
 function ChildRow({ child, devices, onEdit, onPair, onUnpair }: { child: Child; devices: Device[]; onEdit: () => void; onPair: () => void; onUnpair: (d: Device) => void }) {
-  const points = useBalance(child.id);
+  const points = usePoints(child.id);
   return (
     <li className="flex flex-wrap items-center gap-4 py-3">
       <ChildAvatar child={child} size="lg" />
       <div className="min-w-40 flex-1">
         <p className="text-lg font-bold">{child.name}</p>
         <p className="text-sm text-muted-foreground">
-          {thisYear() - child.birthYear} anos · {child.grade} · {points} pontos
+          {thisYear() - child.birthYear} anos · {child.grade} · {points ?? "…"} pontos
         </p>
         {devices.length > 0 && (
           <ul aria-label={`Aparelhos de ${child.name}`}>

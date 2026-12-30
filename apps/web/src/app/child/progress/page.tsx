@@ -1,32 +1,36 @@
 "use client";
 
-import { useMemo } from "react";
-import { Gift, HandHeart, Lock, Rocket, Star, TreeDeciduous, Trophy } from "lucide-react";
-import { MASTERY_LEVELS } from "@app/domain";
+import { Gift, HandHeart, Lock, Rocket, Star, TreeDeciduous, Trophy, type LucideIcon } from "lucide-react";
+import { ACHIEVEMENT_LABEL, MASTERY_LEVELS, type AchievementCode } from "@app/domain";
 import { AppIcon, IconTile } from "@/components/app/icon";
-import { useBalance, useSkills, useWeekStats } from "@/lib/selectors";
+import { useProgress, useWeek } from "@/lib/data/progress";
+import { usePoints } from "@/lib/data/rewards";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
+const ACHIEVEMENT_ICON: Record<AchievementCode, LucideIcon> = {
+  first_task: Rocket,
+  ten_in_a_week: Trophy,
+  self_reliant: TreeDeciduous,
+  asked_for_help: HandHeart,
+  first_experience: Gift,
+  teaches_others: Star,
+};
+
 export default function ProgressPage() {
   const childId = useApp((s) => s.activeChildId)!;
-  const skills = useSkills(childId);
-  const week = useWeekStats(childId);
-  const points = useBalance(childId);
-  const helpCount = useApp((s) => s.helpRequests.filter((h) => h.childId === childId).length);
-  const redemptions = useApp((s) => s.redemptions);
+  const { data: progress, error: progressError } = useProgress(childId);
+  const { data: week, error: weekError } = useWeek(childId);
+  const points = usePoints(childId);
+  const error = progressError ?? weekError;
 
-  const achievements = useMemo(() => {
-    const list = [
-      { icon: Rocket, title: "Semana começou", desc: "Fez a primeira tarefa da semana", got: week.done > 0 },
-      { icon: Trophy, title: "Dez de dez", desc: "10 tarefas feitas nesta semana", got: week.done >= 10 },
-      { icon: TreeDeciduous, title: "Consigo sozinho", desc: "Chegou a esse nível em uma habilidade", got: skills.some((s) => s.mastery.index >= 2) },
-      { icon: HandHeart, title: "Pedir ajuda também é coragem", desc: "Pediu ajuda quando precisou", got: helpCount > 0 },
-      { icon: Gift, title: "Primeira experiência", desc: "Trocou pontos por um momento em família", got: redemptions.some((r) => r.childId === childId) },
-      { icon: Star, title: "Ensino os outros", desc: "Dominou de verdade uma habilidade", got: skills.some((s) => s.mastery.index === 3) },
-    ];
-    return list;
-  }, [week.done, skills, helpCount, redemptions, childId]);
+  if (!progress || !week) {
+    return error ? (
+      <p role="alert" className="rounded-2xl border-2 border-ink bg-orange-soft p-4 text-lg font-semibold text-ink">{error}</p>
+    ) : (
+      <p className="text-lg text-muted-foreground" aria-busy="true">Carregando…</p>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -35,7 +39,7 @@ export default function ProgressPage() {
       <section aria-labelledby="hab" className="flex flex-col gap-3">
         <h2 id="hab" className="text-xl font-extrabold">O que estou aprendendo</h2>
         <ul className="grid gap-3 sm:grid-cols-2">
-          {skills.map(({ skill, xp, mastery }) => (
+          {progress.skills.map(({ skill, xp, mastery }) => (
             <li key={skill.id} className="rounded-3xl border-2 border-ink bg-card p-4 shadow-[4px_4px_0_0_var(--ink-shadow)]">
               <div className="flex items-center gap-3">
                 <IconTile name={skill.icon} size="lg" />
@@ -58,7 +62,7 @@ export default function ProgressPage() {
                 ))}
               </ol>
               <p className="mt-2 text-sm text-muted-foreground">
-                {mastery.next ? `Faltam ${mastery.toNext} tarefas para "${mastery.next}"` : "Você chegou ao topo!"} · {xp} feitas no total
+                {mastery.next ? `${mastery.toNext === 1 ? "Falta 1 tarefa" : `Faltam ${mastery.toNext} tarefas`} para "${mastery.next}"` : "Você chegou ao topo!"} · {xp} {xp === 1 ? "feita" : "feitas"} no total
               </p>
             </li>
           ))}
@@ -88,19 +92,23 @@ export default function ProgressPage() {
       <section aria-labelledby="conq" className="flex flex-col gap-3">
         <h2 id="conq" className="text-xl font-extrabold">Conquistas</h2>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {achievements.map((a) => (
-            <li key={a.title} className={cn("flex flex-col items-center gap-1.5 rounded-3xl border-2 p-4 text-center", a.got ? "border-ink bg-highlight-soft shadow-[3px_3px_0_0_var(--ink-shadow)]" : "border-dashed border-ink/40 text-muted-foreground")}>
-              <span aria-hidden className={cn("inline-flex size-14 items-center justify-center rounded-2xl border-2 [&_svg]:size-7", a.got ? "border-ink bg-highlight" : "border-ink/30 bg-muted")}>{a.got ? <a.icon /> : <Lock />}</span>
-              <p className="font-display font-extrabold leading-tight">{a.title}</p>
-              <p className="text-sm text-muted-foreground">{a.desc}</p>
-              <span className="sr-only">{a.got ? "conquistada" : "ainda não"}</span>
-            </li>
-          ))}
+          {progress.achievements.map(({ code, earned }) => {
+            const Icon = earned ? ACHIEVEMENT_ICON[code] : Lock;
+            const { title, description } = ACHIEVEMENT_LABEL[code];
+            return (
+              <li key={code} className={cn("flex flex-col items-center gap-1.5 rounded-3xl border-2 p-4 text-center", earned ? "border-ink bg-highlight-soft shadow-[3px_3px_0_0_var(--ink-shadow)]" : "border-dashed border-ink/40 text-muted-foreground")}>
+                <span aria-hidden className={cn("inline-flex size-14 items-center justify-center rounded-2xl border-2 [&_svg]:size-7", earned ? "border-ink bg-highlight" : "border-ink/30 bg-muted")}><Icon /></span>
+                <p className="font-display font-extrabold leading-tight">{title}</p>
+                <p className="text-sm text-muted-foreground">{description}</p>
+                <span className="sr-only">{earned ? "conquistada" : "ainda não"}</span>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
       <p className="text-center text-muted-foreground">
-        Você tem <strong className="text-foreground">{points} pontos</strong> para trocar na loja.
+        Você tem <strong className="text-foreground">{points ?? "…"} pontos</strong> para trocar na loja. Trocar pontos não mexe no que você aprendeu.
       </p>
     </div>
   );

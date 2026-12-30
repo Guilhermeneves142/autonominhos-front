@@ -30,3 +30,4 @@ editada: se a decisão mudar, cria-se uma nova ADR que **substitui** a anterior.
 | [0023](0023-agente-de-voz-code-mode.md) | Agente de voz autônomo em Code Mode (acessibilidade para cegos) | Proposta |
 | [0024](0024-plano-de-estudo-e-mudancas-da-escola.md) | Plano de estudo ligado à prova; escola remarca e cancela | Aceita |
 | [0025](0025-convite-e-pareamento.md) | Convite por link e pareamento por código | Aceita |
+| [0026](0026-xp-e-conquistas-calculados.md) | Pontos gastam, XP não: progresso calculado do histórico | Aceita |

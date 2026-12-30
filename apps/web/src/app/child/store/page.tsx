@@ -3,31 +3,27 @@
 import { useState } from "react";
 import { CalendarClock, CircleCheck, Lightbulb, Star } from "lucide-react";
 import { toast } from "sonner";
-import { IDEA_ICON_CHOICES, type Experience, type IconName } from "@app/domain";
+import { IDEA_ICON_CHOICES, type IconName } from "@app/domain";
 import { AppIcon, IconTile } from "@/components/app/icon";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { playCue, usePreferences } from "@/lib/a11y";
-import { useBalance } from "@/lib/selectors";
+import { newRedemptionKey, useShop, type StoreItem } from "@/lib/data/rewards";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 
 export default function ShopPage() {
   const childId = useApp((s) => s.activeChildId)!;
-  const experiences = useApp((s) => s.experiences);
-  const redemptions = useApp((s) => s.redemptions);
-  const redeem = useApp((s) => s.redeem);
-  const suggest = useApp((s) => s.suggestExperience);
+  const { points, items, redemptions, loadMoreRedemptions, loading, error, busy, redeem, suggest } = useShop(childId);
   const prefs = usePreferences(childId);
-  const points = useBalance(childId);
-  const [confirm, setConfirm] = useState<Experience | null>(null);
+  // A chave nasce com a intenção de trocar: repetir o toque não gasta pontos em dobro.
+  const [confirm, setConfirm] = useState<{ item: StoreItem; key: string } | null>(null);
   const [idea, setIdea] = useState<null | { title: string; icon: IconName }>(null);
 
-  const mine = redemptions.filter((r) => r.childId === childId);
-  const active = experiences.filter((e) => e.status === "active").sort((a, b) => a.cost - b.cost);
+  if (loading) return <p className="text-lg text-muted-foreground" aria-busy="true">Carregando…</p>;
 
   return (
     <div className="flex flex-col gap-6">
@@ -39,8 +35,13 @@ export default function ShopPage() {
         <p className="inline-flex items-center gap-2 rounded-2xl border-2 border-ink bg-highlight px-5 py-3 font-mono text-2xl font-bold text-on-highlight shadow-[3px_3px_0_0_var(--ink-shadow)]" aria-live="polite"><Star aria-hidden className="size-6 fill-current" /> {points}</p>
       </div>
 
+      {error && <p role="alert" className="rounded-2xl border-2 border-ink bg-orange-soft p-4 text-lg font-semibold text-ink">{error}</p>}
+      {!error && items.length === 0 && (
+        <p className="rounded-2xl border-2 border-dashed border-ink/40 p-6 text-center text-lg text-muted-foreground">A loja ainda está vazia. Que tal sugerir a primeira ideia?</p>
+      )}
+
       <ul className="grid gap-3 sm:grid-cols-2">
-        {active.map((e) => {
+        {items.map((e) => {
           const can = points >= e.cost;
           const pct = Math.min(1, points / e.cost);
           return (
@@ -58,7 +59,7 @@ export default function ShopPage() {
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{can ? "Você já pode trocar!" : `Faltam ${e.cost - points} pontos`}</p>
               </div>
-              <Button size="lg" disabled={!can} onClick={() => setConfirm(e)}>
+              <Button size="lg" disabled={!can} onClick={() => setConfirm({ item: e, key: newRedemptionKey() })}>
                 {can ? "Quero essa!" : "Juntando pontos…"}
               </Button>
             </li>
@@ -74,21 +75,21 @@ export default function ShopPage() {
         <Lightbulb className="size-7" aria-hidden /> Tenho uma ideia de experiência
       </button>
 
-      {mine.length > 0 && (
+      {redemptions.length > 0 && (
         <section aria-labelledby="minhas">
           <h2 id="minhas" className="mb-2 text-xl font-extrabold">Minhas trocas</h2>
           <ul className="flex flex-col gap-2">
-            {mine.map((r) => {
-              const exp = experiences.find((e) => e.id === r.experienceId);
+            {redemptions.map((r) => {
               return (
                 <li key={r.id} className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-card p-3">
-                  {exp && <IconTile name={exp.icon} size="sm" />}
-                  <span className="flex-1 font-bold">{exp?.title}</span>
+                  <IconTile name={r.icon} size="sm" />
+                  <span className="flex-1 font-bold">{r.title}</span>
                   <span className="inline-flex items-center gap-1.5 text-sm font-semibold">{r.status === "pending" ? <><CalendarClock aria-hidden className="size-4" /> combinando o dia</> : <><CircleCheck aria-hidden className="size-4 text-leaf" /> aconteceu</>}</span>
                 </li>
               );
             })}
           </ul>
+          {loadMoreRedemptions && <Button variant="outline" size="lg" className="mt-3" onClick={loadMoreRedemptions}>Ver trocas mais antigas</Button>}
         </section>
       )}
 
@@ -96,21 +97,22 @@ export default function ShopPage() {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-2xl">
-              {confirm && <IconTile name={confirm.icon} />} {confirm?.title}
+              {confirm && <IconTile name={confirm.item.icon} />} {confirm?.item.title}
             </DialogTitle>
             <DialogDescription className="text-base">
-              Vai usar {confirm?.cost} dos seus {points} pontos. Depois a família combina o dia com você.
+              Vai usar {confirm?.item.cost} dos seus {points} pontos. Depois a família combina o dia com você.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" size="lg" onClick={() => setConfirm(null)}>Ainda não</Button>
             <Button
               size="lg"
-              onClick={() => {
-                if (confirm && redeem(confirm.id, childId)) {
-                  playCue(prefs, "done");
-                  toast.success(`Oba! "${confirm.title}" vai acontecer`);
-                }
+              disabled={busy}
+              onClick={async () => {
+                // Se não deu certo, o diálogo fica aberto para tentar de novo com a mesma chave.
+                if (!confirm || !(await redeem(confirm.item.id, confirm.key))) return;
+                playCue(prefs, "done");
+                toast.success(`Oba! "${confirm.item.title}" vai acontecer`);
                 setConfirm(null);
               }}
             >
@@ -138,7 +140,7 @@ export default function ShopPage() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="ideia" className="text-base">O que você quer fazer?</Label>
-                <Input id="ideia" className="h-12 text-lg" value={idea.title} onChange={(e) => setIdea({ ...idea, title: e.target.value })} placeholder="Ex.: Pizza caseira" />
+                <Input id="ideia" className="h-12 text-lg" maxLength={80} value={idea.title} onChange={(e) => setIdea({ ...idea, title: e.target.value })} placeholder="Ex.: Pizza caseira" />
               </div>
             </div>
           )}
@@ -146,9 +148,13 @@ export default function ShopPage() {
             <Button
               size="lg"
               className="w-full"
-              onClick={() => {
-                if (!idea?.title.trim()) return toast.error("Escreva sua ideia");
-                suggest(childId, idea.title, idea.icon);
+              disabled={busy}
+              onClick={async () => {
+                if (!idea?.title.trim()) {
+                  toast.error("Escreva sua ideia");
+                  return;
+                }
+                if (!(await suggest(idea.title.trim(), idea.icon))) return;
                 toast.success("Ideia enviada para sua família!");
                 setIdea(null);
               }}

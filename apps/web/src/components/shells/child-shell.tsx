@@ -10,7 +10,7 @@ import { PinDialog } from "@/components/app/pin-dialog";
 import { Button } from "@/components/ui/button";
 import { useApplyPreferences, usePreferences } from "@/lib/a11y";
 import { sessionRole } from "@/lib/api/client";
-import { useBalance } from "@/lib/selectors";
+import { usePoints } from "@/lib/data/rewards";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -21,14 +21,14 @@ const NAV = [
 ];
 
 function Points({ childId }: { childId: string }) {
-  const points = useBalance(childId);
+  const points = usePoints(childId);
   return (
     <Link
       href="/child/store"
       className="flex min-h-11 items-center gap-1.5 rounded-full border-2 border-ink bg-highlight px-4 font-mono font-bold text-on-highlight shadow-[2px_2px_0_0_var(--ink-shadow)] outline-none focus-visible:ring-4 focus-visible:ring-ring/40"
-      aria-label={`${points} pontos. Abrir a loja`}
+      aria-label={points === null ? "Abrir a loja" : `${points} pontos. Abrir a loja`}
     >
-      <Star aria-hidden className="size-4 fill-current" /> {points}
+      <Star aria-hidden className="size-4 fill-current" /> {points ?? "…"}
     </Link>
   );
 }

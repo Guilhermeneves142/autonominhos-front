@@ -15,7 +15,8 @@ Regras e visão geral: [CLAUDE.md](../../CLAUDE.md) · [Design System](../../doc
 ## Ligar a Web à API
 
 Copie `.env.example` para `.env.local`, suba o `autonominhos-back` (porta 3333, com `pnpm db:seed`) e rode `pnpm dev:web`.
-Com a variável definida, login, cadastro, convite, família, aparelhos, preferências, agenda escolar e notificações usam a API;
+Com a variável definida, login, cadastro, convite, família, aparelhos, preferências, agenda escolar, notificações,
+painel da semana, fila de confirmação, recompensas, loja e progresso usam a API;
 as demais telas seguem com dados locais: os de demonstração na família do seed, vazias nas outras ([ADR-0025](../../docs/adr/0025-convite-e-pareamento.md)).
 Sem ela, tudo roda em modo demo.
 

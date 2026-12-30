@@ -25,6 +25,7 @@ import { Logo } from "@/components/app/logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { apiEnabled, signOut } from "@/lib/api/client";
+import { usePendingCount } from "@/lib/data/approvals";
 import { useUnreadCount } from "@/lib/data/notifications";
 import { useApp } from "@/lib/store";
 import { useApplyPreferences, usePreferences } from "@/lib/a11y";
@@ -45,7 +46,7 @@ const NAV = [
 
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const queue = useApp((s) => s.occurrences.filter((o) => o.status === "submitted").length);
+  const queue = usePendingCount();
   const unread = useUnreadCount();
   return (
     <nav aria-label="Área dos pais" className="flex flex-col gap-1">

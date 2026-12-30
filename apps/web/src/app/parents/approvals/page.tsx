@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Camera, Check, CheckCheck, PartyPopper, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { CONFIRMATION_LABEL, RETRY_SUGGESTIONS } from "@app/domain";
@@ -14,44 +14,24 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/lib/store";
-import { relativeTime, useApprovalQueue } from "@/lib/selectors";
+import { useApprovals } from "@/lib/data/approvals";
+import { relativeTime } from "@/lib/selectors";
 
 export default function ApprovalsPage() {
-  const queue = useApprovalQueue();
+  const { queue, loading, error, busy, history, approve, sendBack } = useApprovals();
   const children = useApp((s) => s.children);
-  const guardians = useApp((s) => s.guardians);
-  const approvals = useApp((s) => s.approvals);
-  const occurrences = useApp((s) => s.occurrences);
-  const templates = useApp((s) => s.templates);
-  const approve = useApp((s) => s.approve);
-  const sendBack = useApp((s) => s.sendBack);
 
-  const [selected, setSelected] = useState<string[]>([]);
+  const [picked, setSelected] = useState<string[]>([]);
   const [retryFor, setRetryFor] = useState<string | null>(null);
   const [note, setNote] = useState(RETRY_SUGGESTIONS[0]);
 
-  const allIds = queue.map((q) => q.occurrence.id);
+  const allIds = queue.map((q) => q.id);
+  // Outro responsável pode ter respondido enquanto a tela estava aberta: só vale o que ainda está na fila.
+  const selected = picked.filter((id) => allIds.includes(id));
   const allSelected = selected.length > 0 && selected.length === allIds.length;
 
-  const history = useMemo(
-    () =>
-      [...approvals]
-        .sort((a, b) => b.at.localeCompare(a.at))
-        .slice(0, 30)
-        .map((a) => {
-          const o = occurrences.find((x) => x.id === a.occurrenceId);
-          return {
-            a,
-            child: children.find((c) => c.id === o?.childId),
-            template: templates.find((t) => t.id === o?.templateId),
-            guardian: guardians.find((g) => g.id === a.guardianId),
-          };
-        }),
-    [approvals, occurrences, children, templates, guardians],
-  );
-
-  const doApprove = (ids: string[]) => {
-    approve(ids);
+  const doApprove = async (ids: string[]) => {
+    if (!(await approve(ids))) return;
     setSelected((s) => s.filter((id) => !ids.includes(id)));
     toast.success(ids.length > 1 ? `${ids.length} tarefas aprovadas. Pontos creditados!` : "Tarefa aprovada. Pontos creditados!");
   };
@@ -70,8 +50,11 @@ export default function ApprovalsPage() {
         </TabsList>
 
         <TabsContent value="fila">
-          {queue.length === 0 ? (
-            <EmptyState icon={PartyPopper} title="Tudo confirmado!">Quando alguém enviar uma tarefa, ela aparece aqui.</EmptyState>
+          {error && <p role="alert" className="mb-3 rounded-xl border-2 border-ink bg-orange-soft p-3 font-semibold text-ink">{error}</p>}
+          {loading ? (
+            <p className="text-muted-foreground" aria-busy="true">Carregando…</p>
+          ) : queue.length === 0 ? (
+            !error && <EmptyState icon={PartyPopper} title="Tudo confirmado!">Quando alguém enviar uma tarefa, ela aparece aqui.</EmptyState>
           ) : (
             <>
               <div className="sticky top-14 z-20 mb-3 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-3 lg:top-2">
@@ -87,14 +70,15 @@ export default function ApprovalsPage() {
                 <span className="text-sm text-muted-foreground" aria-live="polite">
                   {selected.length} selecionada(s)
                 </span>
-                <Button className="ml-auto" size="lg" disabled={selected.length === 0} onClick={() => doApprove(selected)}>
+                <Button className="ml-auto" size="lg" disabled={busy || selected.length === 0} onClick={() => void doApprove(selected)}>
                   <CheckCheck /> Aprovar selecionadas
                 </Button>
               </div>
 
               <ul className="flex flex-col gap-3">
-                {queue.map(({ occurrence: o, template: t }) => {
-                  const child = children.find((c) => c.id === o.childId)!;
+                {queue.map((o) => {
+                  const child = children.find((c) => c.id === o.childId);
+                  if (!child) return null; // a família ainda está sendo recarregada
                   const isSel = selected.includes(o.id);
                   return (
                     <li key={o.id}>
@@ -103,22 +87,22 @@ export default function ApprovalsPage() {
                           <Checkbox
                             checked={isSel}
                             onCheckedChange={(c) => setSelected((s) => (c ? [...s, o.id] : s.filter((x) => x !== o.id)))}
-                            aria-label={`Selecionar ${t.title} de ${child.name}`}
+                            aria-label={`Selecionar ${o.title} de ${child.name}`}
                             className="size-5"
                           />
-                          <IconTile name={t.icon} size="lg" />
+                          <IconTile name={o.icon} size="lg" />
                           <div className="min-w-48 flex-1">
-                            <p className="text-lg font-bold leading-tight">{t.title}</p>
+                            <p className="text-lg font-bold leading-tight">{o.title}</p>
                             <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                              <ChildAvatar child={child} size="sm" /> {child.name} · enviada {relativeTime(o.submittedAt ?? o.date)}
-                              <Badge variant="outline">{CONFIRMATION_LABEL[t.confirmationLevel].label}</Badge>
-                              <Badge variant="secondary">+{t.points} pts</Badge>
+                              <ChildAvatar child={child} size="sm" /> {child.name} · enviada {relativeTime(o.submittedAt)}
+                              <Badge variant="outline">{CONFIRMATION_LABEL[o.confirmationLevel].label}</Badge>
+                              <Badge variant="secondary">+{o.points} pts</Badge>
                             </p>
-                            {t.steps.length > 0 && (
-                              <p className="mt-1 flex items-center gap-1 text-sm"><Check aria-hidden className="size-4 text-leaf" strokeWidth={3} /> {o.completedSteps.length} de {t.steps.length} etapas marcadas</p>
+                            {o.stepsTotal > 0 && (
+                              <p className="mt-1 flex items-center gap-1 text-sm"><Check aria-hidden className="size-4 text-leaf" strokeWidth={3} /> {o.stepsDone} de {o.stepsTotal} etapas marcadas</p>
                             )}
                           </div>
-                          {o.evidence && (
+                          {o.hasPhoto && (
                             <div
                               className="flex h-20 w-28 flex-col items-center justify-center rounded-xl hatch border-2 border-dashed border-ink/40 text-xs font-semibold text-muted-foreground"
                               role="img"
@@ -128,10 +112,10 @@ export default function ApprovalsPage() {
                             </div>
                           )}
                           <div className="flex gap-2">
-                            <Button variant="outline" size="lg" onClick={() => { setRetryFor(o.id); setNote(RETRY_SUGGESTIONS[0]); }}>
+                            <Button variant="outline" size="lg" disabled={busy} onClick={() => { setRetryFor(o.id); setNote(RETRY_SUGGESTIONS[0]); }}>
                               <RotateCcw /> Tentar de novo
                             </Button>
-                            <Button size="lg" onClick={() => doApprove([o.id])}>
+                            <Button size="lg" disabled={busy} onClick={() => void doApprove([o.id])}>
                               <Check /> Aprovar
                             </Button>
                           </div>
@@ -148,19 +132,25 @@ export default function ApprovalsPage() {
         <TabsContent value="historico">
           <Card>
             <CardContent>
+              {history.error && <p role="alert" className="font-semibold">{history.error}</p>}
+              {history.loading && <p className="text-muted-foreground" aria-busy="true">Carregando…</p>}
+              {!history.loading && !history.error && history.items.length === 0 && (
+                <p className="text-muted-foreground">Ainda não há decisões por aqui.</p>
+              )}
               <ul className="divide-y">
-                {history.map(({ a, child, template, guardian }) => (
-                  <li key={a.id} className="flex flex-wrap items-center gap-3 py-3">
-                    {guardian && <GuardianAvatar guardian={guardian} className="size-8 text-sm" />}
+                {history.items.map((h) => (
+                  <li key={h.id} className="flex flex-wrap items-center gap-3 py-3">
+                    <GuardianAvatar guardian={{ name: h.guardianName, avatar: "" }} className="size-8 text-sm" />
                     <p className="flex-1">
-                      <strong>{guardian?.name}</strong> {a.decision === "approved" ? "aprovou" : "pediu para tentar de novo"}{" "}
-                      <strong>{template?.title}</strong> de {child?.name}
-                      {a.note && <span className="block text-sm text-muted-foreground">“{a.note}”</span>}
+                      <strong>{h.guardianName}</strong> {h.decision === "approved" ? "aprovou" : "pediu para tentar de novo"}{" "}
+                      <strong>{h.taskTitle}</strong> de {h.childName}
+                      {h.note && <span className="block text-sm text-muted-foreground">“{h.note}”</span>}
                     </p>
-                    <span className="text-sm text-muted-foreground">{relativeTime(a.at)}</span>
+                    <span className="text-sm text-muted-foreground">{relativeTime(h.at)}</span>
                   </li>
                 ))}
               </ul>
+              {history.loadMore && <Button variant="outline" className="mt-3" onClick={history.loadMore}>Ver decisões anteriores</Button>}
             </CardContent>
           </Card>
         </TabsContent>
@@ -179,12 +169,13 @@ export default function ApprovalsPage() {
               </Button>
             ))}
           </div>
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} aria-label="Recado para a criança" rows={3} />
+          <Textarea value={note} onChange={(e) => setNote(e.target.value)} aria-label="Recado para a criança" rows={3} maxLength={300} />
           <DialogFooter>
             <Button variant="outline" onClick={() => setRetryFor(null)}>Cancelar</Button>
             <Button
-              onClick={() => {
-                if (retryFor) sendBack(retryFor, note);
+              disabled={busy || !note.trim()}
+              onClick={async () => {
+                if (!retryFor || !(await sendBack(retryFor, note.trim()))) return;
                 setRetryFor(null);
                 toast("Recado enviado. A tarefa voltou para a criança.");
               }}
