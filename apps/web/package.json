@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "web",
   "version": "0.1.0",
   "private": true,
@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@app/api": "workspace:*",
+    "@app/application": "workspace:*",
+    "@app/infrastructure": "workspace:*",
     "@app/domain": "workspace:*",
     "@app/store": "workspace:*",
     "@app/tokens": "workspace:*",
@@ -40,3 +42,5 @@
   },
   "packageManager": "pnpm@10.33.2"
 }
+
+

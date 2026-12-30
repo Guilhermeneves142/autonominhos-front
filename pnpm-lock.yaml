@@ -1,4 +1,4 @@
-lockfileVersion: '9.0'
+﻿lockfileVersion: '9.0'
 
 settings:
   autoInstallPeers: true
@@ -132,6 +132,12 @@ importers:
       '@app/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@app/application':
+        specifier: workspace:*
+        version: link:../../packages/application
+      '@app/infrastructure':
+        specifier: workspace:*
+        version: link:../../packages/infrastructure
       '@app/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -209,6 +215,16 @@ importers:
         specifier: ^5
         version: 5.9.3
 
+  packages/application:
+    dependencies:
+      '@app/domain':
+        specifier: workspace:*
+        version: link:../domain
+    devDependencies:
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+
   packages/api:
     dependencies:
       '@app/domain':
@@ -233,6 +249,22 @@ importers:
       vitest:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.4)(tsx@4.23.16)
+
+  packages/infrastructure:
+    dependencies:
+      '@app/api':
+        specifier: workspace:*
+        version: link:../api
+      '@app/application':
+        specifier: workspace:*
+        version: link:../application
+      '@app/domain':
+        specifier: workspace:*
+        version: link:../domain
+    devDependencies:
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
 
   packages/store:
     dependencies:
@@ -12378,3 +12410,4 @@ snapshots:
       '@types/react': 19.3.3
       react: 19.3.1
       use-sync-external-store: 1.7.0(react@19.3.1)
+

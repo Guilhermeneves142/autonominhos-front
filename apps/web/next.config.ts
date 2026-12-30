@@ -1,4 +1,4 @@
-import type { NextConfig } from "next";
+﻿import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // Protótipo 100% no cliente (estado local, sem backend): Cache Components
@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   experimental: { agentUpgrade: false },
 
   // Pacotes do monorepo publicados como TypeScript fonte (Clean Architecture)
-  transpilePackages: ["@app/api", "@app/domain", "@app/store", "@app/tokens", "@app/voice-agent"],
+  transpilePackages: ["@app/api", "@app/application", "@app/infrastructure", "@app/domain", "@app/store", "@app/tokens", "@app/voice-agent"],
   turbopack: {
     rules: {
       "*.css": {
@@ -22,3 +22,4 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
