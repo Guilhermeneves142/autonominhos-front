@@ -5,11 +5,14 @@ import {
   createSeed,
   diffSchoolSync,
   masteryFor,
+  missingOccurrences,
   nextStatus,
+  startNewDay,
   studyWeekdays,
   suggestsAutonomy,
   InvalidTransitionError,
 } from "./index";
+import type { TaskOccurrence, Weekday } from "./index";
 
 describe("máquina de estados da tarefa", () => {
   it("tarefa com confirmação automática conclui direto", () => {
@@ -106,5 +109,35 @@ describe("aviso de escola na demonstração", () => {
     const seed = createSeed(new Date(2026, 11, 9));
     const notice = seed.notifications.find((n) => n.kind === "school");
     expect(seed.schoolEvents.some((e) => e.id === notice?.refId)).toBe(true);
+  });
+});
+
+describe("virada do dia", () => {
+  const template = { ...createSeed().templates[0], id: "t1", childIds: ["c1"], weekdays: [0, 1, 2, 3, 4, 5, 6] as Weekday[], archived: false };
+  const occurrence = (date: string, status: TaskOccurrence["status"]): TaskOccurrence => ({ id: `${date}-${status}`, templateId: "t1", childId: "c1", date, status, completedSteps: [] });
+  let n = 0;
+  const newId = () => `new-${n++}`;
+  // Sexta-feira, à tarde: a hora não pode tirar o domingo da conta.
+  const friday = new Date(2027, 0, 1, 15, 30);
+
+  it("gera de hoje até domingo, sem repetir o que já existe", () => {
+    expect(missingOccurrences(template, [], friday).map((o) => o.date)).toEqual(["2027-01-01", "2027-01-02", "2027-01-03"]);
+    expect(missingOccurrences(template, [occurrence("2027-01-02", "completed")], friday).map((o) => o.date)).toEqual(["2027-01-01", "2027-01-03"]);
+  });
+
+  it("numa semana nova, as tarefas continuam aparecendo", () => {
+    const monday = new Date(2027, 0, 4, 9);
+    const days = startNewDay([occurrence("2027-01-03", "completed")], [template], monday, newId);
+    expect(days.map((o) => o.date)).toEqual(["2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"]);
+  });
+
+  it("o que não começou ontem vira 'não aconteceu'; o que a criança já fez fica", () => {
+    const past = (["scheduled", "submitted", "completed", "try_again"] as const).map((s) => occurrence("2026-12-31", s));
+    const result = startNewDay(past, [], friday, newId);
+    expect(result.map((o) => o.status)).toEqual(["missed", "submitted", "completed", "try_again"]);
+  });
+
+  it("tarefa arquivada não volta", () => {
+    expect(startNewDay([], [{ ...template, archived: true }], friday, newId)).toEqual([]);
   });
 });

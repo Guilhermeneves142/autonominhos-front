@@ -228,6 +228,36 @@ export function addIsoDays(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Ocorrências que faltam para o modelo, de hoje até domingo. */
+export function missingOccurrences(t: TaskTemplate, existing: TaskOccurrence[], today: Date): Omit<TaskOccurrence, "id">[] {
+  const fresh: Omit<TaskOccurrence, "id">[] = [];
+  const sunday = isoDate(addDays(startOfWeek(today), 6));
+  for (let d = today; isoDate(d) <= sunday; d = addDays(d, 1)) {
+    const date = isoDate(d);
+    if (!t.weekdays.includes(d.getDay() as Weekday)) continue;
+    for (const childId of t.childIds) {
+      const exists = existing.some((o) => o.templateId === t.id && o.childId === childId && o.date === date);
+      if (!exists) fresh.push({ templateId: t.id, childId, date, status: "scheduled", completedSteps: [] });
+    }
+  }
+  return fresh;
+}
+
+/** Virada do dia: o que não começou vira "não aconteceu" (sem punição) e a semana atual ganha as tarefas que faltam. */
+export function startNewDay(
+  occurrences: TaskOccurrence[],
+  templates: TaskTemplate[],
+  today: Date,
+  newId: () => string,
+): TaskOccurrence[] {
+  const todayIso = isoDate(today);
+  const closed = occurrences.map((o) =>
+    o.date < todayIso && canTransition(o.status, "end_day") ? { ...o, status: nextStatus(o.status, "end_day") } : o,
+  );
+  const fresh = templates.filter((t) => !t.archived).flatMap((t) => missingOccurrences(t, closed, today));
+  return [...closed, ...fresh.map((o) => ({ ...o, id: newId() }))];
+}
+
 /** Segunda-feira da semana de `d`. */
 export function startOfWeek(d: Date): Date {
   const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());

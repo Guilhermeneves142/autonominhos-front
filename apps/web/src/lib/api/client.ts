@@ -1,6 +1,7 @@
 // Cliente da API e sessão deste navegador (responsável ou aparelho pareado da criança).
 // Sem NEXT_PUBLIC_API_URL a Web segue em modo demo (dados do @app/store).
 import { createApiClient, type ApiClient, type ErrorCode, type Schemas } from "@app/api";
+import { useApp } from "@/lib/store";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 export const apiEnabled = API_URL !== "";
@@ -56,15 +57,18 @@ function refreshSession() {
 // Recarga completa de propósito: descarta o cache da sessão que expirou.
 function backToLogin(role: SessionRole | null) {
   clearSession();
+  // Aparelho desconectado não guarda nada da criança. O do responsável só precisa entrar de novo: os dados dele ficam.
+  if (role === "child") useApp.persist.clearStorage();
   window.location.assign(role === "child" ? "/pair?disconnected=1" : "/login");
 }
 
 const fetchWithRefresh = async (input: RequestInfo | URL, init?: RequestInit) => {
   const request = new Request(input, init);
   const retry = request.clone();
+  // Antes da chamada: outro pedido com 401 pode encerrar a sessão enquanto este espera.
+  const role = sessionRole();
   const response = await fetch(request);
   if (response.status !== 401) return response;
-  const role = sessionRole();
   const tokens = role ? await refreshSession() : null;
   if (!tokens) {
     backToLogin(role);

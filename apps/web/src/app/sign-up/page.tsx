@@ -101,7 +101,7 @@ export default function SignupPage() {
   /** Se cair no meio, "Tentar de novo" continua de onde parou, sem repetir conta nem filho. */
   const createOnApi = async () => {
     if (!progress.current.signedUp) {
-      await signUp({ displayName: account.name.trim(), familyName: account.family.trim() || `Família de ${account.name.trim()}`, email: account.email, password: account.password });
+      await signUp({ displayName: account.name.trim(), familyName: account.family.trim() || `Família de ${account.name.trim()}`.slice(0, 80).trim(), email: account.email, password: account.password });
       progress.current.signedUp = true;
       setAccountCreated(true);
       queryClient.clear();
@@ -164,11 +164,11 @@ export default function SignupPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="grid gap-1.5">
                     <Label htmlFor="cad-nome">Seu nome</Label>
-                    <Input id="cad-nome" autoComplete="name" value={account.name} onChange={(e) => setAccount({ ...account, name: e.target.value })} />
+                    <Input id="cad-nome" autoComplete="name" maxLength={80} value={account.name} onChange={(e) => setAccount({ ...account, name: e.target.value })} />
                   </div>
                   <div className="grid gap-1.5">
                     <Label htmlFor="cad-familia">Nome da família</Label>
-                    <Input id="cad-familia" placeholder="Ex.: Família Andrade" value={account.family} onChange={(e) => setAccount({ ...account, family: e.target.value })} />
+                    <Input id="cad-familia" placeholder="Ex.: Família Andrade" maxLength={80} value={account.family} onChange={(e) => setAccount({ ...account, family: e.target.value })} />
                   </div>
                 </div>
                 <div className="grid gap-1.5">
@@ -177,7 +177,7 @@ export default function SignupPage() {
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="cad-senha">Senha (8+ caracteres)</Label>
-                  <Input id="cad-senha" type="password" autoComplete="new-password" value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} />
+                  <Input id="cad-senha" type="password" autoComplete="new-password" maxLength={200} value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} />
                 </div>
                 <label className="flex items-start gap-3 rounded-xl border p-3 text-sm">
                   <input type="checkbox" className="mt-0.5 size-5 accent-[var(--primary)]" checked={account.consent} onChange={(e) => setAccount({ ...account, consent: e.target.checked })} />
@@ -204,7 +204,7 @@ export default function SignupPage() {
                     <div className="grid gap-3 sm:grid-cols-[1fr_100px_1fr]">
                       <div className="grid gap-1.5">
                         <Label htmlFor={`kid-nome-${k.key}`}>Nome ou apelido</Label>
-                        <Input id={`kid-nome-${k.key}`} value={k.name} onChange={(e) => updateKid(k.key, { name: e.target.value })} />
+                        <Input id={`kid-nome-${k.key}`} maxLength={60} value={k.name} onChange={(e) => updateKid(k.key, { name: e.target.value })} />
                       </div>
                       <div className="grid gap-1.5">
                         <Label htmlFor={`kid-idade-${k.key}`}>Idade</Label>
@@ -212,7 +212,7 @@ export default function SignupPage() {
                       </div>
                       <div className="grid gap-1.5">
                         <Label htmlFor={`kid-serie-${k.key}`}>Série</Label>
-                        <Input id={`kid-serie-${k.key}`} placeholder="Ex.: 3º ano" value={k.grade} onChange={(e) => updateKid(k.key, { grade: e.target.value })} />
+                        <Input id={`kid-serie-${k.key}`} placeholder="Ex.: 3º ano" maxLength={40} value={k.grade} onChange={(e) => updateKid(k.key, { grade: e.target.value })} />
                       </div>
                     </div>
                     {kids.length > 1 && (

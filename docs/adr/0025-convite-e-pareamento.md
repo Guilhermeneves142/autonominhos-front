@@ -19,7 +19,9 @@ O protótipo dizia "a pessoa recebe um e-mail", mas não há serviço de envio, 
 ### Pareamento do aparelho da criança
 - `POST /device-pairings { childId }` gera um **código de 6 dígitos**, de uso único, válido por **10 minutos**. Um código em aberto por criança.
 - O aparelho troca o código por uma sessão `role=child` em `POST /device-pairings/claim`. São poucos dígitos numa rota aberta:
-  **10 erros em 10 minutos** do mesmo endereço bloqueiam novas tentativas (429).
+  **10 erros em 10 minutos** do mesmo endereço bloqueiam novas tentativas (429). A tentativa conta antes de conferir o código,
+  para uma rajada simultânea não passar do limite.
+- A entrada do aparelho aparece no histórico da família, sem responsável: quem digitou o código foi o aparelho.
 - `DELETE /device-pairings/:id` desconecta: a requisição seguinte do aparelho já é recusada. A Web confere a cada 30 s.
 
 ### Nos dois
@@ -29,6 +31,8 @@ O protótipo dizia "a pessoa recebe um e-mail", mas não há serviço de envio, 
 ### Na Web
 - A API é a fonte da conta. O `@app/store` guarda uma cópia, para a tela abrir com o tema certo e para as telas ainda sem API
   verem a família real (`adoptAccount`, em `@app/domain`). Só a família do seed herda os dados de demonstração; as outras começam vazias.
+- Os dados locais de uma conta real passam de um dia para o outro (`startNewDay`); os da demonstração recomeçam. Sair da conta ou
+  desconectar o aparelho da criança apaga tudo do navegador.
 
 ## Consequências
 - ✅ Funciona sem serviço de e-mail; ligar um depois só muda quem envia o link.

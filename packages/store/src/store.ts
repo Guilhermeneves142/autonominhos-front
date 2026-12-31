@@ -22,9 +22,10 @@ import {
   diffSchoolSync,
   hasEntryFor,
   isoDate,
+  missingOccurrences,
   nextStatus,
   pruneToChildren,
-  startOfWeek,
+  startNewDay,
   studyWeekdays,
   DEFAULT_PREFERENCES,
 } from "@app/domain";
@@ -33,6 +34,7 @@ const uid = (p: string) => `${p}_${Math.random().toString(36).slice(2, 9)}`;
 const now = () => new Date().toISOString();
 
 export interface AppState extends AppData {
+  /** Último dia em que os dados foram preparados. */
   seedDate: string;
   currentGuardianId: string;
   activeChildId: string | null;
@@ -147,17 +149,7 @@ export const useApp = create<AppState>()(
 
       /** Gera ocorrências de hoje até domingo para um modelo novo/editado. */
       const materialize = (t: TaskTemplate) => {
-        const today = new Date();
-        const end = addDays(startOfWeek(today), 6);
-        const fresh: AppData["occurrences"] = [];
-        for (let d = new Date(today); d <= end; d = addDays(d, 1)) {
-          const date = isoDate(d);
-          if (!t.weekdays.includes(d.getDay() as never)) continue;
-          for (const childId of t.childIds) {
-            const exists = get().occurrences.some((o) => o.templateId === t.id && o.childId === childId && o.date === date);
-            if (!exists) fresh.push({ id: uid("o"), templateId: t.id, childId, date, status: "scheduled" as const, completedSteps: [] });
-          }
-        }
+        const fresh = missingOccurrences(t, get().occurrences, new Date()).map((o) => ({ ...o, id: uid("o") }));
         set((s) => ({ occurrences: [...s.occurrences, ...fresh] }));
       };
 
@@ -181,11 +173,18 @@ export const useApp = create<AppState>()(
         reset: () => set({ ...freshSeed(), currentGuardianId: DEMO_GUARDIAN, activeChildId: null }),
         setActiveChild: (childId) => set({ activeChildId: childId }),
         connectAccount: (account, currentGuardianId) =>
-          set((s) => ({
-            ...adoptAccount(s, account),
-            currentGuardianId: currentGuardianId ?? "",
-            activeChildId: account.children.some((c) => c.id === s.activeChildId) ? s.activeChildId : null,
-          })),
+          set((s) => {
+            const data = adoptAccount(s, account);
+            const today = new Date();
+            const sameDay = s.seedDate === isoDate(today);
+            return {
+              ...data,
+              seedDate: isoDate(today),
+              occurrences: sameDay ? data.occurrences : startNewDay(data.occurrences, data.templates, today, () => uid("o")),
+              currentGuardianId: currentGuardianId ?? "",
+              activeChildId: account.children.some((c) => c.id === s.activeChildId) ? s.activeChildId : null,
+            };
+          }),
 
         startTask: (occId) => {
           const { o } = templateOf(occId);
@@ -429,9 +428,11 @@ export const useApp = create<AppState>()(
       skipHydration: true,
       version: 1,
       // Dados de exemplo são relativos a "hoje": num novo dia, recomeça a demo.
+      // Os de uma conta real ficam; `connectAccount` cuida da virada do dia.
       merge: (persisted, current) => {
         const p = persisted as Partial<AppState> | undefined;
-        if (!p || p.seedDate !== isoDate(new Date())) return current;
+        const isDemo = p?.family?.id === current.family.id;
+        if (!p || (isDemo && p.seedDate !== current.seedDate)) return current;
         return { ...current, ...p };
       },
     },

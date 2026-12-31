@@ -2,7 +2,7 @@
 
 // Família: filhos, responsáveis, aparelhos e histórico. Mesma forma nas duas fontes: API ou demo (@app/store).
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { Child, Guardian } from "@app/domain";
 import { api, apiEnabled, unwrap } from "@/lib/api/client";
@@ -109,6 +109,12 @@ function useApiFamily(): FamilyData {
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     staleTime: 0, // outras telas também escrevem no histórico
   });
+
+  // Quando o aparelho entra (ou a espera acaba), o histórico ganhou uma linha.
+  useEffect(() => {
+    if (!watching) return;
+    return () => void queryClient.invalidateQueries({ queryKey: ["family", "history"] });
+  }, [watching, queryClient]);
 
   // Toda ação daqui entra no histórico; as que mexem em pessoas também mudam a conta e as listas de filhos.
   const run = useMutation({
