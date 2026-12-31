@@ -91,6 +91,7 @@ export interface TaskTemplate {
 export interface ChoiceGroup {
   id: ID;
   title: string; // "Escolha sua atividade da tarde"
+  templateIds?: ID[];
 }
 
 export interface TaskOccurrence {
