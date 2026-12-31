@@ -1,5 +1,5 @@
 ﻿import type { ApiClient } from "@app/api";
-import type { CreateTaskInput, ListTasksInput, TaskReader, TaskRepository } from "@app/application";
+import type { CreateTaskInput, ListTasksInput, TaskReader, TaskRepository, UpdateTaskInput } from "@app/application";
 import type { TaskTemplate } from "@app/domain";
 
 export class ApiTaskRepository implements TaskRepository, TaskReader {
@@ -52,6 +52,31 @@ export class ApiTaskRepository implements TaskRepository, TaskReader {
 
     if (error) throw new Error(error.message);
     if (!data) throw new Error("A API não devolveu a tarefa criada.");
+    return { id: data.id };
+  }
+
+  async update(input: UpdateTaskInput) {
+    const { id, ...task } = input;
+    const { data, error } = await this.client.PATCH("/tasks/{id}", {
+      params: { path: { id } },
+      body: {
+        title: task.title.trim(),
+        icon: task.icon,
+        category: task.category,
+        steps: task.steps,
+        weekdays: task.weekdays,
+        period: task.period,
+        time: task.time,
+        estimatedMinutes: task.estimatedMinutes,
+        confirmationLevel: task.confirmationLevel,
+        points: task.points,
+        skillId: task.skillId,
+        childIds: task.childIds,
+        choiceGroupId: task.choiceGroupId ?? null,
+      },
+    });
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error("A API não devolveu a tarefa atualizada.");
     return { id: data.id };
   }
 }
