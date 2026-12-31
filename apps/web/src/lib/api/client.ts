@@ -33,11 +33,13 @@ function refreshSession() {
   refreshing ??= (async () => {
     const current = readTokens();
     if (!current) return null;
-    const { data } = await createApiClient({ baseUrl: API_URL }).POST("/auth/refresh", {
+    const { data, response } = await createApiClient({ baseUrl: API_URL }).POST("/auth/refresh", {
       body: { refreshToken: current.refreshToken },
     });
     if (data) saveSession(data);
-    else clearSession();
+    else if (response.status === 401) clearSession();
+    // Só o 401 diz que a sessão acabou. Num 500 ou 503 ela continua valendo: avisa e tenta de novo depois.
+    else throw new Error("Não consegui renovar sua sessão agora. Tente de novo em instantes.");
     return data ?? null;
   })().finally(() => {
     refreshing = null;
