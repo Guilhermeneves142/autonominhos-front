@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useApp } from "@/lib/store";
 import { useCreateTask } from "@/features/tasks/use-create-task";
+import { useUpdateTask } from "@/features/tasks/use-update-task";
 import { useTasks } from "@/features/tasks/use-tasks";
 import { cn } from "@/lib/utils";
 
@@ -219,9 +220,9 @@ export default function TasksPage() {
   const templates = useApp((s) => s.templates);
   const children = useApp((s) => s.children);
   const skills = useApp((s) => s.skills);
-  const upsert = useApp((s) => s.upsertTemplate);
   const archive = useApp((s) => s.archiveTemplate);
   const createTask = useCreateTask();
+  const updateTask = useUpdateTask();
   const [childFilter, setChildFilter] = useState("todos");
   const [draft, setDraft] = useState<Draft | null>(null);
   const tasksQuery = useTasks(childFilter);
@@ -239,7 +240,7 @@ export default function TasksPage() {
     if (draft.weekdays.length === 0) return toast.error("Escolha pelo menos um dia da semana");
     try {
       if (draft.id) {
-        upsert(draft);
+        await updateTask.mutateAsync({ ...draft, title: draft.title.trim() });
       } else {
         await createTask.mutateAsync({ ...draft, title: draft.title.trim() });
 

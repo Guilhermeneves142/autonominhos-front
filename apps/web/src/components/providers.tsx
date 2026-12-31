@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
-import { createTask, listTasks } from "@app/application";
+import { createTask, listTasks, updateTask } from "@app/application";
 import { ApiTaskRepository, CallbackTaskCatalog, LocalTaskRepository } from "@app/infrastructure";
 import { CreateTaskProvider } from "@/features/tasks/create-task-context";
 import { api, apiEnabled } from "@/lib/api/client";
@@ -29,12 +29,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return {
       create: createTask(repository, new CallbackTaskCatalog((task) => useApp.getState().upsertTemplate(task))),
       list: listTasks(repository),
+      update: updateTask(repository, new CallbackTaskCatalog((task) => useApp.getState().upsertTemplate(task))),
     };
   });
 
   return (
     <QueryClientProvider client={queryClient}>
-      <CreateTaskProvider createTask={taskActions.create} listTasks={taskActions.list}>
+      <CreateTaskProvider createTask={taskActions.create} listTasks={taskActions.list} updateTask={taskActions.update}>
         <TooltipProvider>
           {mounted ? (
             children
