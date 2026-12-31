@@ -29,6 +29,7 @@ import { useCreateTask } from "@/features/tasks/use-create-task";
 import { useUpdateTask } from "@/features/tasks/use-update-task";
 import { useArchiveTask } from "@/features/tasks/use-archive-task";
 import { useChildren } from "@/features/tasks/use-children";
+import { useChoiceGroups } from "@/features/tasks/use-choice-groups";
 import { useTasks } from "@/features/tasks/use-tasks";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +55,11 @@ const emptyDraft = (childIds: string[]): Draft => ({
 function TaskForm({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => void }) {
   const children = useChildren().data ?? [];
   const skills = useApp((s) => s.skills);
-  const groups = useApp((s) => s.choiceGroups);
+  const allTasksQuery = useTasks("todos");
+  const localTasks = useApp((s) => s.templates);
+  const allTasks = allTasksQuery.data ?? localTasks;
+  const groupsQuery = useChoiceGroups();
+  const groups = groupsQuery.data ?? [];
   const [newStep, setNewStep] = useState("");
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft({ ...draft, [k]: v });
 
@@ -210,8 +215,15 @@ function TaskForm({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => v
           className="h-11 rounded-xl border-2 border-input bg-card px-3 outline-none focus-visible:ring-4 focus-visible:ring-ring/40"
         >
           <option value="">Tarefa fixa</option>
-          {groups.map((g) => <option key={g.id} value={g.id}>Faz parte de: {g.title}</option>)}
+          {groups.map((g) => {
+            const templateIds = g.templateIds ?? allTasks.filter((task) => task.choiceGroupId === g.id).map((task) => task.id);
+            const taskNames = templateIds
+              .map((id) => allTasks.find((task) => task.id === id)?.title)
+              .filter((title): title is string => Boolean(title));
+            return <option key={g.id} value={g.id}>Faz parte de: {g.title}{taskNames.length ? ` — ${taskNames.join(", ")}` : ""}</option>;
+          })}
         </select>
+        {groupsQuery.isError && <p role="alert" className="text-sm text-destructive">{groupsQuery.error instanceof Error ? groupsQuery.error.message : "Não foi possível carregar os grupos."}</p>}
         <p className="text-xs text-muted-foreground">Tarefas do mesmo grupo aparecem como opções: a criança escolhe 1 de até 3.</p>
       </div>
     </div>

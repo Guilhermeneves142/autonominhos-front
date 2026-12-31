@@ -4,8 +4,8 @@ import { useState, useSyncExternalStore } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
-import { archiveTask, createTask, listChildren, listTasks, updateTask } from "@app/application";
-import { ApiChildRepository, ApiTaskRepository, CallbackTaskCatalog, LocalChildRepository, LocalTaskRepository } from "@app/infrastructure";
+import { archiveTask, createTask, listChildren, listChoiceGroups, listTasks, updateTask } from "@app/application";
+import { ApiChildRepository, ApiChoiceGroupRepository, ApiTaskRepository, CallbackTaskCatalog, LocalChildRepository, LocalChoiceGroupRepository, LocalTaskRepository } from "@app/infrastructure";
 import { CreateTaskProvider } from "@/features/tasks/create-task-context";
 import { api, apiEnabled } from "@/lib/api/client";
 import { useApp } from "@/lib/store";
@@ -29,6 +29,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
     const childRepository = apiEnabled
       ? new ApiChildRepository(api, useApp.getState().family.id)
       : new LocalChildRepository(() => useApp.getState().children);
+    const choiceGroupRepository = apiEnabled
+      ? new ApiChoiceGroupRepository(api)
+      : new LocalChoiceGroupRepository(() => useApp.getState().choiceGroups);
     const catalog = new CallbackTaskCatalog(
       (task) => useApp.getState().upsertTemplate(task),
       (id) => useApp.getState().archiveTemplate(id),
@@ -39,12 +42,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
       update: updateTask(repository, catalog),
       archive: archiveTask(repository, catalog),
       children: listChildren(childRepository),
+      choiceGroups: listChoiceGroups(choiceGroupRepository),
     };
   });
 
   return (
     <QueryClientProvider client={queryClient}>
-      <CreateTaskProvider createTask={taskActions.create} listTasks={taskActions.list} updateTask={taskActions.update} archiveTask={taskActions.archive} listChildren={taskActions.children}>
+      <CreateTaskProvider createTask={taskActions.create} listTasks={taskActions.list} updateTask={taskActions.update} archiveTask={taskActions.archive} listChildren={taskActions.children} listChoiceGroups={taskActions.choiceGroups}>
         <TooltipProvider>
           {mounted ? (
             children
