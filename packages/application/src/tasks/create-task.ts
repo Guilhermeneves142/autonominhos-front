@@ -1,6 +1,7 @@
 ﻿import type { TaskTemplate } from "@app/domain";
 
 export type CreateTaskInput = Omit<TaskTemplate, "id" | "familyId" | "archived">;
+export type UpdateTaskInput = CreateTaskInput & { id: string };
 export type CreatedTaskTemplate = CreateTaskInput & { id: string };
 
 export interface CreatedTask {
@@ -9,9 +10,10 @@ export interface CreatedTask {
 
 export interface TaskRepository {
   create(input: CreateTaskInput): Promise<CreatedTask>;
+  update(input: UpdateTaskInput): Promise<CreatedTask>;
 }
 
-/** Projeta a tarefa persistida no estado local até a leitura de tarefas usar a API. */
+/** Atualiza a projeção local da tarefa após uma gravação bem-sucedida. */
 export interface TaskCatalog {
   add(task: CreatedTaskTemplate): void;
 }
