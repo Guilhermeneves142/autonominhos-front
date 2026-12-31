@@ -11,11 +11,13 @@ export interface CreatedTask {
 export interface TaskRepository {
   create(input: CreateTaskInput): Promise<CreatedTask>;
   update(input: UpdateTaskInput): Promise<CreatedTask>;
+  archive(id: string): Promise<CreatedTask>;
 }
 
 /** Atualiza a projeção local da tarefa após uma gravação bem-sucedida. */
 export interface TaskCatalog {
   add(task: CreatedTaskTemplate): void;
+  archive(id: string): void;
 }
 
 export function createTask(repository: TaskRepository, catalog: TaskCatalog) {
