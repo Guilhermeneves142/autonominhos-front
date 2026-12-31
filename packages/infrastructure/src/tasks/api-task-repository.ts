@@ -79,4 +79,10 @@ export class ApiTaskRepository implements TaskRepository, TaskReader {
     if (!data) throw new Error("A API não devolveu a tarefa atualizada.");
     return { id: data.id };
   }
+
+  async archive(id: string) {
+    const { error } = await this.client.DELETE("/tasks/{id}", { params: { path: { id } } });
+    if (error) throw new Error(error.message);
+    return { id };
+  }
 }

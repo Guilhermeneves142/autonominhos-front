@@ -19,4 +19,8 @@ export class LocalTaskRepository implements TaskRepository, TaskReader {
   async update(input: UpdateTaskInput) {
     return { id: input.id };
   }
+
+  async archive(id: string) {
+    return { id };
+  }
 }
