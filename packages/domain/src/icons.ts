@@ -22,6 +22,11 @@ export type IconName = (typeof ICON_NAMES)[number];
 
 export const CHILD_AVATARS: IconName[] = ["Cat", "Turtle", "Bird", "Rabbit", "Squirrel", "Fish", "Panda", "Snail"];
 
+/** Nome do avatar para leitores de tela. */
+export const AVATAR_LABEL: Partial<Record<IconName, string>> = {
+  Cat: "Gato", Turtle: "Tartaruga", Bird: "Pássaro", Rabbit: "Coelho", Squirrel: "Esquilo", Fish: "Peixe", Panda: "Panda", Snail: "Caracol",
+};
+
 /** Ícones oferecidos ao criar tarefas e ideias da loja. */
 export const TASK_ICON_CHOICES: IconName[] = [
   "Sparkles", "BedDouble", "Bath", "Shirt", "Croissant", "Sandwich", "Pencil", "BookOpen", "Brain", "Laptop",

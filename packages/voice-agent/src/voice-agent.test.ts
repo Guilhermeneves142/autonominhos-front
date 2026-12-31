@@ -33,6 +33,11 @@ describe('política', () => {
     expect(agentOps.length).toBeGreaterThan(0);
     for (const op of agentOps) expect(isAllowedForRole('guardian', op)).toBe(false);
   });
+  it('o modelo nunca alcança convites nem pareamento, que dão acesso à família', () => {
+    const accessOps = catalog.filter((o) => /^\/(invites|device-pairings)/.test(o.path));
+    expect(accessOps.length).toBeGreaterThan(0);
+    for (const op of accessOps) expect(isAllowedForRole('guardian', op)).toBe(false);
+  });
   it('exige confirmação em apagar e finalizar', () => {
     expect(needsConfirmation(find('families.remove'))).toBe(true);
     expect(needsConfirmation(find('occurrences.finish'))).toBe(true);

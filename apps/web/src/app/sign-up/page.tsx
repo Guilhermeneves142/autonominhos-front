@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check, Gift, ListTodo, PartyPopper, Plus, Smartphone, Sprout, Trash2, TreeDeciduous } from "lucide-react";
 import { toast } from "sonner";
 import { CHILD_AVATARS, DEFAULT_PREFERENCES, type IconName, type Preferences } from "@app/domain";
 import { childColors } from "@app/tokens";
+import { AvatarPicker } from "@/components/app/avatar-picker";
 import { AppIcon } from "@/components/app/icon";
 import { Logo } from "@/components/app/logo";
 import { OptionCards } from "@/components/app/option-cards";
@@ -15,11 +17,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useApplyPreferences } from "@/lib/a11y";
+import { ApiError, api, apiEnabled, signUp, unwrap } from "@/lib/api/client";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const COLORS = childColors;
 const STEPS = ["Sua conta", "Filhos", "Do jeito de cada um", "Pronto"] as const;
+const LAST_FORM_STEP = 2;
 
 type Draft = {
   key: string;
@@ -36,7 +40,15 @@ const newDraft = (i: number): Draft => ({
   age: 8,
   grade: "",
   avatar: CHILD_AVATARS[i % CHILD_AVATARS.length],
-  prefs: { complexity: "standard", fontLevel: 1, reducedMotion: false, sounds: true },
+  prefs: { complexity: "standard", fontLevel: 2, reducedMotion: false, sounds: true },
+});
+
+const toChild = (k: Draft, i: number) => ({
+  name: k.name.trim(),
+  birthYear: new Date().getFullYear() - k.age,
+  grade: k.grade.trim() || "—",
+  avatar: k.avatar,
+  color: COLORS[i % COLORS.length],
 });
 
 /**
@@ -52,6 +64,10 @@ export default function SignupPage() {
   const [step, setStep] = useState(0);
   const [account, setAccount] = useState({ name: "", family: "", email: "", password: "", consent: false });
   const [kids, setKids] = useState<Draft[]>([newDraft(3)]);
+  const queryClient = useQueryClient();
+  const [saving, setSaving] = useState(false);
+  const [accountCreated, setAccountCreated] = useState(false);
+  const progress = useRef<{ signedUp: boolean; childIds: Record<string, string> }>({ signedUp: false, childIds: {} });
 
   const updateKid = (key: string, patch: Partial<Draft>) => setKids((ks) => ks.map((k) => (k.key === key ? { ...k, ...patch } : k)));
   const updatePrefs = (key: string, patch: Partial<Draft["prefs"]>) =>
@@ -63,24 +79,55 @@ export default function SignupPage() {
       if (!account.consent) return "É preciso aceitar o consentimento como responsável legal";
     }
     if (step === 1 && kids.some((k) => !k.name.trim())) return "Dê um nome para cada filho";
+    if (step === 1 && kids.some((k) => !Number.isInteger(k.age) || k.age < 4 || k.age > 18)) return "A idade vai de 4 a 18 anos";
     return null;
   };
 
-  const next = () => {
+  const next = async () => {
     const error = validate();
     if (error) return toast.error(error);
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    // Tudo é salvo de uma vez, no fim: quem desiste no meio não deixa conta pela metade.
+    if (step === LAST_FORM_STEP && !(await create())) return;
+    setStep((s) => s + 1);
   };
 
-  const finish = () => {
-    const year = new Date().getFullYear();
+  const createDemo = () =>
     kids.forEach((k, i) => {
-      addChild({ name: k.name.trim(), birthYear: year - k.age, grade: k.grade || "—", avatar: k.avatar, color: COLORS[i % COLORS.length] });
+      addChild(toChild(k, i));
       const created = useApp.getState().children.at(-1);
       if (created) setPreferences(created.id, k.prefs);
     });
-    toast.success("Família pronta! Agora é criar as primeiras tarefas.");
-    router.push("/parents/tasks");
+
+  /** Se cair no meio, "Tentar de novo" continua de onde parou, sem repetir conta nem filho. */
+  const createOnApi = async () => {
+    if (!progress.current.signedUp) {
+      await signUp({ displayName: account.name.trim(), familyName: account.family.trim() || `Família de ${account.name.trim()}`.slice(0, 80).trim(), email: account.email, password: account.password });
+      progress.current.signedUp = true;
+      setAccountCreated(true);
+      queryClient.clear();
+    }
+    for (const [i, k] of kids.entries()) {
+      const childId = (progress.current.childIds[k.key] ??= (await unwrap(api.POST("/children", { body: toChild(k, i) }))).id);
+      await unwrap(api.PATCH("/children/{childId}/preferences", { params: { path: { childId } }, body: k.prefs }));
+    }
+  };
+
+  const create = async () => {
+    if (!apiEnabled) {
+      createDemo();
+      return true;
+    }
+    setSaving(true);
+    try {
+      await createOnApi();
+      return true;
+    } catch (error) {
+      toast.error((error as Error).message);
+      if (error instanceof ApiError && error.code === "ALREADY_EXISTS") setStep(0);
+      return false;
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -117,11 +164,11 @@ export default function SignupPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="grid gap-1.5">
                     <Label htmlFor="cad-nome">Seu nome</Label>
-                    <Input id="cad-nome" autoComplete="name" value={account.name} onChange={(e) => setAccount({ ...account, name: e.target.value })} />
+                    <Input id="cad-nome" autoComplete="name" maxLength={80} value={account.name} onChange={(e) => setAccount({ ...account, name: e.target.value })} />
                   </div>
                   <div className="grid gap-1.5">
                     <Label htmlFor="cad-familia">Nome da família</Label>
-                    <Input id="cad-familia" placeholder="Ex.: Família Andrade" value={account.family} onChange={(e) => setAccount({ ...account, family: e.target.value })} />
+                    <Input id="cad-familia" placeholder="Ex.: Família Andrade" maxLength={80} value={account.family} onChange={(e) => setAccount({ ...account, family: e.target.value })} />
                   </div>
                 </div>
                 <div className="grid gap-1.5">
@@ -130,7 +177,7 @@ export default function SignupPage() {
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="cad-senha">Senha (8+ caracteres)</Label>
-                  <Input id="cad-senha" type="password" autoComplete="new-password" value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} />
+                  <Input id="cad-senha" type="password" autoComplete="new-password" maxLength={200} value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} />
                 </div>
                 <label className="flex items-start gap-3 rounded-xl border p-3 text-sm">
                   <input type="checkbox" className="mt-0.5 size-5 accent-[var(--primary)]" checked={account.consent} onChange={(e) => setAccount({ ...account, consent: e.target.checked })} />
@@ -153,25 +200,11 @@ export default function SignupPage() {
                 {kids.map((k, i) => (
                   <fieldset key={k.key} className="flex flex-col gap-3 rounded-2xl border p-4">
                     <legend className="px-1 font-bold">{k.name || `Filho ${i + 1}`}</legend>
-                    <div role="radiogroup" aria-label="Avatar" className="flex flex-wrap gap-1.5">
-                      {CHILD_AVATARS.map((a) => (
-                        <button
-                          key={a}
-                          type="button"
-                          role="radio"
-                          aria-checked={k.avatar === a}
-                          onClick={() => updateKid(k.key, { avatar: a })}
-                          aria-label={a}
-                          className={cn("flex size-11 items-center justify-center rounded-full border-2 outline-none focus-visible:ring-4 focus-visible:ring-ring/40 [&_svg]:size-5.5", k.avatar === a ? "border-ink bg-highlight shadow-[2px_2px_0_0_var(--ink-shadow)]" : "border-transparent hover:bg-muted")}
-                        >
-                          <AppIcon name={a} />
-                        </button>
-                      ))}
-                    </div>
+                    <AvatarPicker value={k.avatar} onChange={(avatar) => updateKid(k.key, { avatar })} />
                     <div className="grid gap-3 sm:grid-cols-[1fr_100px_1fr]">
                       <div className="grid gap-1.5">
                         <Label htmlFor={`kid-nome-${k.key}`}>Nome ou apelido</Label>
-                        <Input id={`kid-nome-${k.key}`} value={k.name} onChange={(e) => updateKid(k.key, { name: e.target.value })} />
+                        <Input id={`kid-nome-${k.key}`} maxLength={60} value={k.name} onChange={(e) => updateKid(k.key, { name: e.target.value })} />
                       </div>
                       <div className="grid gap-1.5">
                         <Label htmlFor={`kid-idade-${k.key}`}>Idade</Label>
@@ -179,7 +212,7 @@ export default function SignupPage() {
                       </div>
                       <div className="grid gap-1.5">
                         <Label htmlFor={`kid-serie-${k.key}`}>Série</Label>
-                        <Input id={`kid-serie-${k.key}`} placeholder="Ex.: 3º ano" value={k.grade} onChange={(e) => updateKid(k.key, { grade: e.target.value })} />
+                        <Input id={`kid-serie-${k.key}`} placeholder="Ex.: 3º ano" maxLength={40} value={k.grade} onChange={(e) => updateKid(k.key, { grade: e.target.value })} />
                       </div>
                     </div>
                     {kids.length > 1 && (
@@ -222,7 +255,7 @@ export default function SignupPage() {
                       columns={4}
                       value={k.prefs.fontLevel}
                       onChange={(v) => updatePrefs(k.key, { fontLevel: v })}
-                      options={([1, 2, 3, 4] as const).map((n) => ({ value: n, label: ["Normal", "Maior", "Grande", "Enorme"][n - 1], icon: <span aria-hidden style={{ fontSize: `${0.8 + n * 0.2}rem` }}>Aa</span> }))}
+                      options={([1, 2, 3, 4] as const).map((n) => ({ value: n, label: ["Pequeno", "Padrão", "Grande", "Muito grande"][n - 1], icon: <span aria-hidden style={{ fontSize: `${0.8 + n * 0.2}rem` }}>Aa</span> }))}
                     />
                     <div className="grid gap-2 sm:grid-cols-2">
                       <label className="flex min-h-11 items-center gap-3 rounded-xl border p-3">
@@ -263,25 +296,27 @@ export default function SignupPage() {
                     </li>
                   ))}
                 </ol>
-                <p className="mt-4 text-xs text-muted-foreground">
-                  Protótipo: as crianças cadastradas entram na família de exemplo para você ver tudo funcionando junto.
-                </p>
+                {!apiEnabled && (
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    Protótipo: as crianças cadastradas entram na família de exemplo para você ver tudo funcionando junto.
+                  </p>
+                )}
               </CardContent>
             </>
           )}
         </Card>
 
         <div className="flex justify-between gap-3">
-          <Button variant="outline" size="lg" disabled={step === 0} onClick={() => setStep(step - 1)}>
+          <Button variant="outline" size="lg" disabled={step === 0 || step > LAST_FORM_STEP || saving || accountCreated} onClick={() => setStep(step - 1)}>
             <ArrowLeft /> Voltar
           </Button>
           {step < STEPS.length - 1 ? (
-            <Button size="lg" onClick={next}>
-              Continuar <ArrowRight />
+            <Button size="lg" disabled={saving} onClick={() => void next()}>
+              {saving ? "Criando a conta…" : step === LAST_FORM_STEP ? (accountCreated ? "Tentar de novo" : "Criar a conta") : "Continuar"} <ArrowRight />
             </Button>
           ) : (
-            <Button size="lg" onClick={finish}>
-              <Check /> Ir para o painel
+            <Button size="lg" onClick={() => router.push("/parents/tasks")}>
+              <Check /> Criar as primeiras tarefas
             </Button>
           )}
         </div>

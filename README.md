@@ -47,7 +47,7 @@ packages/store   Estado (Zustand) + seletores, usado pelos dois apps; cada app i
 packages/tokens  Design tokens (cores, fontes, medidas) — fonte única da Web e do celular
 packages/api     Cliente e tipos gerados do contrato OpenAPI do autonominhos-back (ADR-0019)
 scripts/         Guarda do design system (check-design-system.mjs)
-docs/            Briefing, pesquisa, arquitetura, design system e ADRs (0001–0017)
+docs/            Briefing, pesquisa, arquitetura, design system e ADRs
 prints/          Prints de todas as telas
 ```
 
