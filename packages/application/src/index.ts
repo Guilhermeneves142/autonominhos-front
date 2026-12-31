@@ -1,3 +1,4 @@
-﻿export * from "./tasks/create-task";
+export * from "./tasks/create-task";
+export * from "./tasks/list-tasks";
 export { CATEGORY_LABEL, CONFIRMATION_LABEL, PERIODS, TEMPLATE_LIBRARY } from "@app/domain";
 export type { Category, ConfirmationLevel, Period, Weekday } from "@app/domain";
