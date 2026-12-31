@@ -27,6 +27,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { useApp } from "@/lib/store";
 import { useCreateTask } from "@/features/tasks/use-create-task";
 import { useUpdateTask } from "@/features/tasks/use-update-task";
+import { useArchiveTask } from "@/features/tasks/use-archive-task";
 import { useTasks } from "@/features/tasks/use-tasks";
 import { cn } from "@/lib/utils";
 
@@ -220,9 +221,9 @@ export default function TasksPage() {
   const templates = useApp((s) => s.templates);
   const children = useApp((s) => s.children);
   const skills = useApp((s) => s.skills);
-  const archive = useApp((s) => s.archiveTemplate);
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
+  const archiveTask = useArchiveTask();
   const [childFilter, setChildFilter] = useState("todos");
   const [draft, setDraft] = useState<Draft | null>(null);
   const tasksQuery = useTasks(childFilter);
@@ -249,6 +250,15 @@ export default function TasksPage() {
       setDraft(null);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível salvar a tarefa");
+    }
+  };
+
+  const archive = async (id: string, title: string) => {
+    try {
+      await archiveTask.mutateAsync(id);
+      toast(`"${title}" arquivada`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível arquivar a tarefa");
     }
   };
 
@@ -312,10 +322,7 @@ export default function TasksPage() {
                             variant="ghost"
                             size="icon"
                             aria-label={`Arquivar ${t.title}`}
-                            onClick={() => {
-                              archive(t.id);
-                              toast(`"${t.title}" arquivada`);
-                            }}
+                            onClick={() => void archive(t.id, t.title)}
                           >
                             <Archive />
                           </Button>
