@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import { Archive, ArrowDown, ArrowUp, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useApp } from "@/lib/store";
 import { useCreateTask } from "@/features/tasks/use-create-task";
+import { useTasks } from "@/features/tasks/use-tasks";
 import { cn } from "@/lib/utils";
 
 type Draft = CreateTaskInput & { id?: string };
@@ -223,10 +224,12 @@ export default function TasksPage() {
   const createTask = useCreateTask();
   const [childFilter, setChildFilter] = useState("todos");
   const [draft, setDraft] = useState<Draft | null>(null);
+  const tasksQuery = useTasks(childFilter);
+  const taskTemplates = tasksQuery.data ?? templates;
 
   const active = useMemo(
-    () => templates.filter((t) => !t.archived && (childFilter === "todos" || t.childIds.includes(childFilter))),
-    [templates, childFilter],
+    () => taskTemplates.filter((t) => !t.archived && (childFilter === "todos" || t.childIds.includes(childFilter))),
+    [taskTemplates, childFilter],
   );
 
   const save = async () => {
@@ -266,6 +269,8 @@ export default function TasksPage() {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
         <div className="flex flex-col gap-6">
+          {tasksQuery.isPending && <p className="text-muted-foreground">Carregando tarefas…</p>}
+          {tasksQuery.isError && <p role="alert" className="text-destructive">{tasksQuery.error instanceof Error ? tasksQuery.error.message : "Não foi possível carregar as tarefas."}</p>}
           {PERIODS.map((p) => {
             const list = active.filter((t) => t.period === p.id).sort((a, b) => a.time.localeCompare(b.time));
             if (!list.length) return null;

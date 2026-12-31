@@ -1,12 +1,19 @@
 ﻿"use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import type { CreateTask } from "@app/application";
+import type { CreateTask, ListTasks } from "@app/application";
 
 const CreateTaskContext = createContext<CreateTask | null>(null);
+const ListTasksContext = createContext<ListTasks | null>(null);
 
-export function CreateTaskProvider({ children, createTask }: { children: ReactNode; createTask: CreateTask }) {
-  return <CreateTaskContext.Provider value={createTask}>{children}</CreateTaskContext.Provider>;
+export function CreateTaskProvider({ children, createTask, listTasks }: { children: ReactNode; createTask: CreateTask; listTasks: ListTasks }) {
+  return <CreateTaskContext.Provider value={createTask}><ListTasksContext.Provider value={listTasks}>{children}</ListTasksContext.Provider></CreateTaskContext.Provider>;
+}
+
+export function useListTasksAction() {
+  const action = useContext(ListTasksContext);
+  if (!action) throw new Error("ListTasksProvider não foi configurado.");
+  return action;
 }
 
 export function useCreateTaskAction() {

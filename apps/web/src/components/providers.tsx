@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
-import { createTask } from "@app/application";
+import { createTask, listTasks } from "@app/application";
 import { ApiTaskRepository, CallbackTaskCatalog, LocalTaskRepository } from "@app/infrastructure";
 import { CreateTaskProvider } from "@/features/tasks/create-task-context";
 import { api, apiEnabled } from "@/lib/api/client";
@@ -22,11 +22,19 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }));
-  const [createTaskAction] = useState(() => createTask(apiEnabled ? new ApiTaskRepository(api) : new LocalTaskRepository(), new CallbackTaskCatalog((task) => useApp.getState().upsertTemplate(task))));
+  const [taskActions] = useState(() => {
+    const repository = apiEnabled
+      ? new ApiTaskRepository(api, useApp.getState().family.id)
+      : new LocalTaskRepository(() => useApp.getState().templates);
+    return {
+      create: createTask(repository, new CallbackTaskCatalog((task) => useApp.getState().upsertTemplate(task))),
+      list: listTasks(repository),
+    };
+  });
 
   return (
     <QueryClientProvider client={queryClient}>
-      <CreateTaskProvider createTask={createTaskAction}>
+      <CreateTaskProvider createTask={taskActions.create} listTasks={taskActions.list}>
         <TooltipProvider>
           {mounted ? (
             children
