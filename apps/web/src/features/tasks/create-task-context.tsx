@@ -1,15 +1,22 @@
 ﻿"use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import type { ArchiveTask, CreateTask, ListTasks, UpdateTask } from "@app/application";
+import type { ArchiveTask, CreateTask, ListChildren, ListTasks, UpdateTask } from "@app/application";
 
 const CreateTaskContext = createContext<CreateTask | null>(null);
 const ListTasksContext = createContext<ListTasks | null>(null);
 const UpdateTaskContext = createContext<UpdateTask | null>(null);
 const ArchiveTaskContext = createContext<ArchiveTask | null>(null);
+const ListChildrenContext = createContext<ListChildren | null>(null);
 
-export function CreateTaskProvider({ children, createTask, listTasks, updateTask, archiveTask }: { children: ReactNode; createTask: CreateTask; listTasks: ListTasks; updateTask: UpdateTask; archiveTask: ArchiveTask }) {
-  return <CreateTaskContext.Provider value={createTask}><ListTasksContext.Provider value={listTasks}><UpdateTaskContext.Provider value={updateTask}><ArchiveTaskContext.Provider value={archiveTask}>{children}</ArchiveTaskContext.Provider></UpdateTaskContext.Provider></ListTasksContext.Provider></CreateTaskContext.Provider>;
+export function CreateTaskProvider({ children, createTask, listTasks, updateTask, archiveTask, listChildren }: { children: ReactNode; createTask: CreateTask; listTasks: ListTasks; updateTask: UpdateTask; archiveTask: ArchiveTask; listChildren: ListChildren }) {
+  return <CreateTaskContext.Provider value={createTask}><ListTasksContext.Provider value={listTasks}><UpdateTaskContext.Provider value={updateTask}><ArchiveTaskContext.Provider value={archiveTask}><ListChildrenContext.Provider value={listChildren}>{children}</ListChildrenContext.Provider></ArchiveTaskContext.Provider></UpdateTaskContext.Provider></ListTasksContext.Provider></CreateTaskContext.Provider>;
+}
+
+export function useListChildrenAction() {
+  const action = useContext(ListChildrenContext);
+  if (!action) throw new Error("ListChildrenProvider não foi configurado.");
+  return action;
 }
 
 export function useArchiveTaskAction() {

@@ -28,6 +28,7 @@ import { useApp } from "@/lib/store";
 import { useCreateTask } from "@/features/tasks/use-create-task";
 import { useUpdateTask } from "@/features/tasks/use-update-task";
 import { useArchiveTask } from "@/features/tasks/use-archive-task";
+import { useChildren } from "@/features/tasks/use-children";
 import { useTasks } from "@/features/tasks/use-tasks";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +52,7 @@ const emptyDraft = (childIds: string[]): Draft => ({
 });
 
 function TaskForm({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => void }) {
-  const children = useApp((s) => s.children);
+  const children = useChildren().data ?? [];
   const skills = useApp((s) => s.skills);
   const groups = useApp((s) => s.choiceGroups);
   const [newStep, setNewStep] = useState("");
@@ -219,7 +220,8 @@ function TaskForm({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => v
 
 export default function TasksPage() {
   const templates = useApp((s) => s.templates);
-  const children = useApp((s) => s.children);
+  const childrenQuery = useChildren();
+  const children = childrenQuery.data ?? [];
   const skills = useApp((s) => s.skills);
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
@@ -282,6 +284,7 @@ export default function TasksPage() {
         <div className="flex flex-col gap-6">
           {tasksQuery.isPending && <p className="text-muted-foreground">Carregando tarefas…</p>}
           {tasksQuery.isError && <p role="alert" className="text-destructive">{tasksQuery.error instanceof Error ? tasksQuery.error.message : "Não foi possível carregar as tarefas."}</p>}
+          {childrenQuery.isError && <p role="alert" className="text-destructive">{childrenQuery.error instanceof Error ? childrenQuery.error.message : "Não foi possível carregar as crianças."}</p>}
           {PERIODS.map((p) => {
             const list = active.filter((t) => t.period === p.id).sort((a, b) => a.time.localeCompare(b.time));
             if (!list.length) return null;
